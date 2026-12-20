@@ -141,7 +141,7 @@ export const assetManageTool = {
   name: 'openmotion_asset_manage',
   title: 'OpenMotion · Asset Manage',
   description:
-    'browse_models opens the free game asset catalog in a Studio conversation. For browse_models or search_models use dimension=2d for sprites, tiles and UI art, dimension=3d (default) for models (use query="opengame-kits" or prop keywords to find offline semantic white-box GLBs), dimension=texture for tileable CC0 PBR textures, or dimension=audio for curated CC0 game sound packs. Pass nextCursor as cursor with the same search_models query and dimension to see more results. An empty query browses featured assets for that dimension. acquire_model takes either (a) a downloadable catalog id + conversationId (presents a local preview and registers publish-safe GLB mediaUrl + semanticSlots/movableNodes), or (b) a built-in game runtime kit id ("game-kit:<id>", e.g. game-kit:one-hand-input, game-kit:safe-audio, game-kit:playable-shell, game-kit:three-3d, game-kit:characters-cc0) + projectId to copy kit files directly into that game project on disk without echoing source code. For a source-only item or failed download, follow the provider handoff in openmotion://workflow/game/sourcing using the result’s sourceUrl. ' +
+    'browse_models opens the free game asset catalog in a Studio conversation. For browse_models or search_models use dimension=2d for sprites, tiles and UI art, dimension=3d (default) for models (use query="opengame-kits" or prop keywords to find offline semantic white-box GLBs), dimension=texture for tileable CC0 PBR textures, or dimension=audio for curated CC0 game sound packs. Pass optional provider to filter results to one provider for 2d/3d/texture (invalid providers error; audio has no external providers). Pass nextCursor as cursor with the same search_models query, dimension, and provider to see more results. An empty query browses featured assets for that dimension. acquire_model takes either (a) a downloadable catalog id + conversationId (presents a local preview and registers publish-safe GLB mediaUrl + semanticSlots/movableNodes; non-CC0 licenses require licenseAcknowledged=true, and non-commercial ones require nonCommercialAcknowledged=true, and returns provenance obligations), or (b) a built-in game runtime kit id ("game-kit:<id>", e.g. game-kit:one-hand-input, game-kit:safe-audio, game-kit:playable-shell, game-kit:three-3d, game-kit:characters-cc0) + projectId to copy kit files directly into that game project on disk without echoing source code. For a source-only item or failed download, follow the provider handoff in openmotion://workflow/game/sourcing using the result’s sourceUrl. ' +
     'Manage workspace assets, immutable versions, capability provenance and Brand Kits. present_asset adds a reopenable preview to an explicitly selected Studio conversationId. Supply pinned library assetId and versionId, or a relative path to a supported image, audio, video, model or sprite atlas in that conversation’s workspace. For GLB files, optionally pass an exact embedded animation name. list/get inspect assets, versions, capabilityId/capabilityOptions and parent/reference provenance; read returns bounded image previews, video frames or 16 kHz audio clips for a pinned assetId+versionId, or composites 1–12 pinned image items into one contact sheet PNG (optional maxEdge 128–1024); import copies a real local file (max 500 MB); update renames, trashes/restores or switches currentVersionId while retaining history; import_to_project copies a pinned version into a target project without altering its timeline; brand_kit manages style-only Brand Kits.',
   inputSchema: {
     ...object(
@@ -150,6 +150,9 @@ export const assetManageTool = {
         id: catalogId,
         dimension: catalogDimension,
         cursor: catalogCursor,
+        provider: { type: 'string', maxLength: 40 },
+        licenseAcknowledged: { type: 'boolean' },
+        nonCommercialAcknowledged: { type: 'boolean' },
         conversationId: uuid,
         animation,
         path: workspacePath,
@@ -198,9 +201,9 @@ export const assetManageTool = {
       object({ action: { enum: ['present_asset'] }, conversationId: uuid, requestId, assetId: uuid, versionId: uuid, animation }, ['action', 'conversationId', 'assetId', 'versionId']),
       object({ action: { enum: ['present_asset'] }, conversationId: uuid, requestId, path: workspacePath, animation }, ['action', 'conversationId', 'path']),
       object({ action: { enum: ['browse_models'] }, conversationId: uuid, requestId, query: catalogQuery, dimension: catalogDimension }, ['action', 'conversationId']),
-      object({ action: { enum: ['search_models'] }, conversationId: uuid, requestId, query: catalogQuery, dimension: catalogDimension, cursor: catalogCursor }, ['action', 'query']),
-      object({ action: { enum: ['acquire_model'] }, conversationId: uuid, requestId, id: catalogId }, ['action', 'conversationId', 'id']),
-      object({ action: { enum: ['acquire_model'] }, projectId: gameOrProjectId, requestId, id: catalogId }, ['action', 'projectId', 'id']),
+      object({ action: { enum: ['search_models'] }, conversationId: uuid, requestId, query: catalogQuery, dimension: catalogDimension, cursor: catalogCursor, provider: { type: 'string', maxLength: 40 } }, ['action', 'query']),
+      object({ action: { enum: ['acquire_model'] }, conversationId: uuid, requestId, id: catalogId, licenseAcknowledged: { type: 'boolean' }, nonCommercialAcknowledged: { type: 'boolean' } }, ['action', 'conversationId', 'id']),
+      object({ action: { enum: ['acquire_model'] }, projectId: gameOrProjectId, requestId, id: catalogId, licenseAcknowledged: { type: 'boolean' }, nonCommercialAcknowledged: { type: 'boolean' } }, ['action', 'projectId', 'id']),
       {
         type: 'object',
         properties: { action: { enum: ['read'] } },

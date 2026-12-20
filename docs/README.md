@@ -36,6 +36,7 @@
 - [Unified Capability Center & Plug-in Guide](capability-center.md)
 - [Project import quick start, offline sharing and ZIP format](project-archives.md)
 - [Workspace assets, versions and Agent creation](assets.md)
+- [Free Game Resource Library: architecture, license policy and validation](free-game-resource-library.md)
 - [Transcripts, recordings, editable captions and platform/language versions](transcripts.md)
 - [Curated fonts and on-demand import](fonts.md)
 - [Typography evaluation and fixed-scene comparison](reports/typography-evaluation.md)

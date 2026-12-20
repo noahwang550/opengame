@@ -35,6 +35,7 @@ import {
 } from './shared/opendesign-kernel-tools.ts';
 import { superAgentConversations } from './gateway/super-agent.ts';
 import { CatalogUnavailableError, searchModels } from './gateway/model-catalog.ts';
+import { FreeResourceCursorError, getFreeResource, queryFreeResources } from './shared/free-resources/query.ts';
 import { collectWorkspaceResources } from './gateway/super-agent-resources.ts';
 import { pipeline } from 'node:stream/promises';
 import { GAME_FILES_UNAVAILABLE, listTaskWorkspaceEntries, openTaskWorkspaceFile, resolveAuthorizedWorkspaceRoots, superAgentFileRootsFor, workspaceFileMetadata, workspaceFileRange } from './gateway/super-agent-workspace.ts';
@@ -1154,16 +1155,51 @@ export async function handler(req: IncomingMessage, res: ServerResponse, store =
           throw error;
         }
       }
-      if (req.method === 'GET' && url.pathname === '/api/model-catalog/search') return json(res, 200, await searchModels(url.searchParams.get('q'), url.searchParams.get('dimension'), url.searchParams.get('cursor'), url.searchParams.get('locale')));
+      if (req.method === 'GET' && url.pathname === '/api/model-catalog/search') {
+        try {
+          return json(res, 200, await searchModels(url.searchParams.get('q'), url.searchParams.get('dimension'), url.searchParams.get('cursor'), url.searchParams.get('locale'), { provider: url.searchParams.get('provider') ?? undefined }));
+        } catch (error) {
+          if (error instanceof ToolInputError) return json(res, 400, { error: error.message, code: error.code, invalid_field: error.invalid_field, validation_rule: error.validation_rule });
+          if (error instanceof CatalogUnavailableError) return json(res, 503, { error: error.message, code: 'CATALOG_UNAVAILABLE', unavailableProviders: error.unavailableProviders });
+          throw error;
+        }
+      }
       if (req.method === 'POST' && ['/api/model-catalog/open', '/api/model-catalog/acquire'].includes(url.pathname)) {
         const data = await input(req, 8192);
         const conversations = superAgentConversations(store, context.tracking);
         const { artifact } = url.pathname === '/api/model-catalog/open'
-          ? await conversations.openModelCatalog(data.conversationId, data.query, data.dimension)
-          : await conversations.acquireModel(data.conversationId, data.id);
+          ? await conversations.openModelCatalog(data.conversationId, data.query, data.dimension, data.provider)
+          : await conversations.acquireModel(data.conversationId, data.id, { licenseAcknowledged: data.licenseAcknowledged === true || data.params?.licenseAcknowledged === true, nonCommercialAcknowledged: data.nonCommercialAcknowledged === true || data.params?.nonCommercialAcknowledged === true });
         return json(res, 200, { artifact });
       }
       return json(res, 405, { error: 'Unsupported model catalog operation' });
+    }
+    if (motionRequest && url.pathname === '/api/free-resources' && req.method === 'GET') {
+      try {
+        const page = queryFreeResources({
+          query: url.searchParams.get('q') ?? url.searchParams.get('query') ?? '',
+          locale: url.searchParams.get('locale') ?? undefined,
+          role: url.searchParams.get('role') ?? undefined,
+          license: url.searchParams.get('license') ?? undefined,
+          media: url.searchParams.get('media') ?? undefined,
+          cursor: url.searchParams.get('cursor') ?? undefined,
+          limit: url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : undefined,
+        });
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        res.setHeader('ETag', `"${page.catalogVersion}"`);
+        return json(res, 200, page);
+      } catch (error) {
+        if (error instanceof FreeResourceCursorError) return json(res, 409, { error: { code: error.code, message: error.message } });
+        throw error;
+      }
+    }
+    const freeResourceMatch = motionRequest && req.method === 'GET' ? /^\/api\/free-resources\/([a-z0-9][a-z0-9-]{1,80})$/.exec(url.pathname) : null;
+    if (freeResourceMatch) {
+      const detail = getFreeResource(decodeURIComponent(freeResourceMatch[1]), { locale: url.searchParams.get('locale') ?? undefined });
+      if (!detail) return json(res, 404, { error: { code: 'NOT_FOUND', message: 'Free resource not found' } });
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('ETag', `"${detail.catalogVersion}"`);
+      return json(res, 200, detail);
     }
     if (motionRequest && url.pathname.startsWith('/api/super-agent')) {
       const superAgent = superAgentConversations(store, context.tracking);

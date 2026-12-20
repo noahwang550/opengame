@@ -475,6 +475,7 @@ export type SuperAgentArtifact = {
   title: string;
   catalogQuery?: string;
   catalogDimension?: CatalogDimension;
+  catalogProvider?: string;
   subtitle?: string;
   playableAd?: boolean;
   projectId?: string;
@@ -1292,7 +1293,8 @@ export function artifactCanonicalAddress(artifact: SuperAgentArtifact): string {
       return `file://${artifact.filePath ?? artifact.title}`;
     case 'model-catalog':
       const catalogHost = artifact.catalogDimension === '2d' ? 'sprites' : artifact.catalogDimension === 'texture' ? 'textures' : artifact.catalogDimension === 'audio' ? 'audio' : 'models';
-      return `catalog://${catalogHost}${artifact.catalogQuery ? `?q=${encodeURIComponent(artifact.catalogQuery)}` : ''}`;
+      const catalogParams = [artifact.catalogQuery ? `q=${encodeURIComponent(artifact.catalogQuery)}` : '', artifact.catalogProvider ? `provider=${encodeURIComponent(artifact.catalogProvider)}` : ''].filter(Boolean).join('&');
+      return `catalog://${catalogHost}${catalogParams ? `?${catalogParams}` : ''}`;
     case 'web':
       return artifact.url || 'about:blank';
   }

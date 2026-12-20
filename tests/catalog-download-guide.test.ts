@@ -20,13 +20,20 @@ test('catalog pack prompt keeps the source, author, license and conversation in 
   assert.equal(prompt.split('\n').length, 2);
   assert.doesNotMatch(prompt, /present_asset/);
   assert.ok(!prompt.includes(pack.thumbnailUrl));
+  assert.match(prompt, /自行下载/);
+  assert.match(prompt, /放入工作区或拖回对话/);
+  assert.match(prompt, /获取说明/);
+  assert.doesNotMatch(prompt, /请下载「/);
 });
 
 test('standalone model prompt recommends GLB and keeps accompanying files together', () => {
   const prompt = catalogDownloadPrompt({ ...pack, provider: 'blenderkit' }, { dimension: '3d' });
   assert.match(prompt, /GLB/);
-  assert.match(prompt, /accompanying files, attribution, and license/);
+  assert.match(prompt, /How to get it/i);
+  assert.match(prompt, /download it yourself/i);
+  assert.match(prompt, /open the source page/i);
   assert.ok(prompt.includes(pack.author));
+  assert.doesNotMatch(prompt, /Download .+ and use it/i);
   assert.doesNotMatch(prompt, /conversationId=/);
 });
 

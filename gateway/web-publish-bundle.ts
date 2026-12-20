@@ -10,6 +10,7 @@ import { AssetLibrary } from './asset-library.ts';
 import { optimizeGamePublishBundle, type GamePublishBundleMode } from './game-publish-bundler.ts';
 import { optimizeGlbTexturesForPublish, transcodeRasterToWebp } from './glb-optimize.ts';
 import { allocatePublishAssetPath, publishAssetExtension, relativePosixPath, REWRITABLE_TEXT_FILE, rewritePublishAssetRefs, runtimeUrlBase } from './publish-asset-refs.ts';
+import { buildExportCredits, GAME_ASSET_CREDITS_FILE, injectCreditsLink, parseGameAssetCredits } from '../shared/game-credits.ts';
 
 export const MAX_PUBLISH_FILES = 500;
 export const MAX_PUBLISH_BYTES = 50 * 1024 * 1024;
@@ -634,6 +635,19 @@ export async function buildPublishBundle(input: {
   const rawFiles = input.motionSource ? input.motionSource.files : input.virtualEntryHtml !== undefined
     ? [{ path: input.entryPath, data: Buffer.from(input.virtualEntryHtml, 'utf8') }]
     : await collectSourceFiles(input.sourcePath, input.entryPath, input.kind, maxBytes);
+  let gameLedger = null as ReturnType<typeof parseGameAssetCredits> | null;
+  if (input.kind === 'game') {
+    const rawLedger = rawFiles.find(file => file.path === GAME_ASSET_CREDITS_FILE);
+    if (rawLedger) {
+      gameLedger = parseGameAssetCredits(rawLedger.data.toString('utf8'));
+    } else if (input.sourcePath) {
+      try {
+        gameLedger = parseGameAssetCredits(await readFile(path.join(input.sourcePath, GAME_ASSET_CREDITS_FILE), 'utf8'));
+      } catch {
+        // fail-open: games without a provenance ledger export without Credits files.
+      }
+    }
+  }
 
   let assetLibrary: AssetLibrary | null = null;
   async function readAsset(assetId: string, versionId: string) {
@@ -851,6 +865,27 @@ export async function buildPublishBundle(input: {
         optimizedBytes: totalBytes,
         savedBytes: Math.max(0, originalBytes - totalBytes),
       };
+    }
+  }
+
+  if (input.kind === 'game' && gameLedger && gameLedger.assets.length > 0) {
+    const credits = buildExportCredits(gameLedger, { gameTitle: gameMeta.title || input.title });
+    const withoutCredits = finalFiles.filter(file => ![GAME_ASSET_CREDITS_FILE, 'credits.json', 'credits.html'].includes(file.file));
+    const nextFiles = [...withoutCredits];
+    const entryIdx = nextFiles.findIndex(item => item.file === input.entryPath);
+    if (entryIdx >= 0) {
+      const html = injectCreditsLink(nextFiles[entryIdx].data.toString('utf8'));
+      nextFiles[entryIdx] = { file: nextFiles[entryIdx].file, data: Buffer.from(html, 'utf8') };
+    }
+    nextFiles.push({ file: 'credits.json', data: Buffer.from(credits.creditsJson, 'utf8') });
+    nextFiles.push({ file: 'credits.html', data: Buffer.from(credits.creditsHtml, 'utf8') });
+    nextFiles.sort((a, b) => a.file.localeCompare(b.file));
+    const nextTotal = nextFiles.reduce((sum, file) => sum + file.data.length, 0);
+    if (nextTotal > maxBytes) throw new Error(`INVALID_ARGUMENT: Publication exceeds ${maxBytes / (1024 * 1024)} MiB limit`);
+    finalFiles = nextFiles;
+    totalBytes = nextTotal;
+    if (optimization) {
+      optimization = { ...optimization, optimizedFileCount: finalFiles.length, optimizedBytes: totalBytes, savedBytes: Math.max(0, originalBytes - totalBytes) };
     }
   }
 

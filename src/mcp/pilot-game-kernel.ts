@@ -134,9 +134,9 @@ export const pilotTurnKernelTools: readonly KernelToolDefinition[] = [
   buildScopedKernelTool(
     'opendesign_catalog',
     'Search or read templates, skills/styles, design systems, scenarios, craft references, and free 2D/3D/texture/audio game asset catalogs across Game, Design, and Motion studios. Filter by studio, query, scenario, or category; action=get returns compact metadata/summaries by default (pass referencePath to inspect a specific file, or referencePath="original" for original-game evidence).',
-    ['id', 'query', 'scenario', 'category', 'referencePath', 'limit', 'cursor'],
+    ['id', 'query', 'provider', 'scenario', 'category', 'referencePath', 'limit', 'cursor'],
     {
-      kind: ['templates', 'skills', 'design_systems', 'scenarios', 'craft', 'models_2d', 'models_3d', 'textures', 'audio'],
+      kind: ['templates', 'skills', 'design_systems', 'scenarios', 'craft', 'models_2d', 'models_3d', 'textures', 'audio', 'free_resources'],
       action: ['list', 'search', 'get'],
     },
     {

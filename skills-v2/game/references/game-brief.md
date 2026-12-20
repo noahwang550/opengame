@@ -33,7 +33,7 @@ Fast Track may compress sections 4, 6, and 9 to 1–2 lines. Keep `## Difficulty
 | **6. Share & Framing** | Striking active gameplay frame (for cover) + clean end/milestone card where applicable | Verified in cover & diagnostic screenshots |
 | **7. Style** | Concise cohesive English style prefix (inline or in `design/plan.md`) + role contrast (ground vs hero vs signal) | Fresh-eyes screenshot review |
 | **8. Scope & Budget** | Must have / not this time; planned multimodal assets; frame & payload budget (large open worlds start as one dense playable district/island) | `validate` + `?debug` + bundle `sizeBreakdown` |
-| **9. Asset Manifest** | `design/assets.csv` (`asset,source,license,cost` + role/status); plan real multimodal art/audio/3D where fitting, list fallbacks cleanly | Zero 404s or broken fallbacks |
+| **9. Asset Manifest** | `design/assets.csv` (`slot,asset,origin,source,license,cost` + role/status; planning list only); acquired external assets are recorded by the server receipt into root `asset-credits.json` (runtime ledger outside `design/`); record fallback reasons cleanly | Zero 404s, complete provenance, or broken fallbacks |
 
 ## 3. Keeping the Brief Honest
 

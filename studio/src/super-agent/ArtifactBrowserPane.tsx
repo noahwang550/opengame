@@ -8,7 +8,8 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { assetMediaUrl } from '../../../shared/asset-library';
 import { ensureActiveLocaleNamespaces } from '../i18n/messages';
 import { ModelAssetPreview } from '../motion/ModelAssetPreview';
-import { ModelCatalogView, type CatalogDimension } from './ModelCatalogView';
+import type { CatalogDimension } from './ModelCatalogView';
+import { GameResourceBrowser, type GameResourceBrowserMode } from './GameResourceBrowser';
 import { GameAssetPreview } from '../motion/gameAssetPreview';
 import { apiRelativePath, apiUrl } from '../../../shared/api-paths';
 import { detectGameAssetPreview } from '../../../shared/game-asset-preview';
@@ -3055,7 +3056,9 @@ export function ArtifactBrowserPane({
   const [addressEditing, setAddressEditing] = useState(false);
   const [newTabQuery, setNewTabQuery] = useState('');
   const [openingCatalog, setOpeningCatalog] = useState(false);
-  const [catalogSearch, setCatalogSearch] = useState<{ key: string; query: string; dimension: CatalogDimension } | null>(null);
+  const [catalogSearch, setCatalogSearch] = useState<{ key: string; query: string; dimension: CatalogDimension; provider?: string } | null>(null);
+  const [resourceCatalogMode, setResourceCatalogMode] = useState<{ key: string; mode: GameResourceBrowserMode } | null>(null);
+  const [resourceCatalogSearch, setResourceCatalogSearch] = useState<{ key: string; query: string } | null>(null);
   const [newTabFilter, setNewTabFilter] = useState<'all' | 'web-apps' | 'motion' | 'media' | 'brand-kit' | 'browser'>('all');
   const [pendingWebUrl, setPendingWebUrl] = useState<string | null>(null);
   const [annotateActive, setAnnotateActive] = useState(false);
@@ -3115,11 +3118,17 @@ export function ArtifactBrowserPane({
   const previewConsole = (activeArtifact && consoleEntriesByArtifact[activeArtifact.id]) || EMPTY_PREVIEW_CONSOLE;
   const consoleEntries = previewConsole.entries;
   const activeGameProjectId = activeArtifact?.kind === 'game-project' ? activeArtifact.projectId : undefined;
-  const catalogKey = JSON.stringify([chatId, activeArtifact?.id, activeArtifact?.presentedAt, activeArtifact?.catalogQuery, activeArtifact?.catalogDimension]);
+  const catalogKey = JSON.stringify([chatId, activeArtifact?.id, activeArtifact?.presentedAt, activeArtifact?.catalogQuery, activeArtifact?.catalogDimension, activeArtifact?.catalogProvider]);
   const currentCatalog = catalogSearch?.key === catalogKey ? catalogSearch : {
-    query: activeArtifact?.catalogQuery ?? '', dimension: activeArtifact?.catalogDimension ?? '3d',
+    query: activeArtifact?.catalogQuery ?? '', dimension: activeArtifact?.catalogDimension ?? '3d', provider: activeArtifact?.catalogProvider,
   };
-  const catalogAddress = activeArtifact?.kind === 'model-catalog' ? artifactCanonicalAddress({ ...activeArtifact, catalogQuery: currentCatalog.query, catalogDimension: currentCatalog.dimension }) : '';
+  const currentResourceMode = resourceCatalogMode?.key === catalogKey ? resourceCatalogMode.mode : 'assets';
+  const currentResourceQuery = resourceCatalogSearch?.key === catalogKey ? resourceCatalogSearch.query : '';
+  const catalogAddress = activeArtifact?.kind === 'model-catalog'
+    ? currentResourceMode === 'resources'
+      ? `catalog://resources${currentResourceQuery ? `?q=${encodeURIComponent(currentResourceQuery)}` : ''}`
+      : artifactCanonicalAddress({ ...activeArtifact, catalogQuery: currentCatalog.query, catalogDimension: currentCatalog.dimension, catalogProvider: currentCatalog.provider })
+    : '';
   const returnCatalog = (activeArtifact?.kind === 'asset-3d' || (activeArtifact?.kind === 'workspace-file' && ['glb', 'model', 'image'].includes(detectGameAssetPreview(activeArtifact.filePath ?? '', '') ?? '')))
     ? openTabs.find(tab => tab.kind === 'model-catalog') : undefined;
   const requestedPublication = gameTrialPublication(activeArtifact?.url);
@@ -5577,11 +5586,17 @@ export function ArtifactBrowserPane({
             <Skeleton style={{ width: '100%', height: 220 }} />
           </div>
         ) : activeArtifact.kind === 'model-catalog' && onModelCatalogAction ? (
-          <ModelCatalogView key={catalogKey} reloadKey={reloadKey} conversationId={chatId ?? undefined}
+          <GameResourceBrowser key={catalogKey} mode={currentResourceMode}
+            onModeChange={mode => setResourceCatalogMode({ key: catalogKey, mode })}
+            catalogKey={catalogKey} reloadKey={reloadKey} conversationId={chatId ?? undefined}
             onAskAgent={onAskAgent}
-            query={currentCatalog.query} dimension={currentCatalog.dimension}
-            onQuery={query => setCatalogSearch({ key: catalogKey, query, dimension: currentCatalog.dimension })}
-            onDimension={dimension => setCatalogSearch({ key: catalogKey, dimension, query: '' })}
+            assetQuery={currentCatalog.query} assetDimension={currentCatalog.dimension} assetProvider={currentCatalog.provider}
+            onAssetQuery={query => setCatalogSearch({ key: catalogKey, query, dimension: currentCatalog.dimension, provider: currentCatalog.provider })}
+            onAssetDimension={dimension => setCatalogSearch({ key: catalogKey, dimension, query: '' })}
+            onAssetProvider={provider => setCatalogSearch({ key: catalogKey, query: currentCatalog.query, dimension: currentCatalog.dimension, provider })}
+            onJumpToAssets={input => { setResourceCatalogMode({ key: catalogKey, mode: 'assets' }); setCatalogSearch({ key: catalogKey, query: input.query, dimension: input.dimension, provider: input.provider }); }}
+            resourceQuery={currentResourceQuery}
+            onResourceQuery={query => setResourceCatalogSearch({ key: catalogKey, query })}
             acquire={id => onModelCatalogAction({ id })} notify={onNotify} />
         ) : activeArtifact.kind === 'design-project' && activeArtifact.projectId ? (
           <Suspense

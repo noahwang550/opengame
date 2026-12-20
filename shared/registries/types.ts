@@ -33,6 +33,7 @@ export type CatalogKind =
   | 'skills'
   | 'design_systems'
   | GameAssetCatalogKind
+  | 'free_resources'
   | 'workflows'
   | 'community';
 

@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { GameEditableKind, GameRemixState } from '../shared/game-contract.ts';
+import {
+  gameAssetCreditsSummary,
+  parseGameAssetCredits,
+  type GameAssetCredit,
+  type GameAssetCreditsFile,
+} from '../shared/game-credits.ts';
 
 export const REWRITABLE_TEXT_FILE = /\.(?:html?|css|m?js|cjs|json|svg|webmanifest)$/i;
 const DOCUMENT_RELATIVE_URL_FILE = /\.(?:m?js|cjs|json)$/i;
@@ -163,6 +169,26 @@ export type GameAssetManifestEntry = {
   width?: number;
   height?: number;
   durationSec?: number;
+  origin?: string;
+  sha256?: string;
+  author?: string;
+  sourceUrl?: string;
+  provider?: string;
+  license?: string;
+  licenseUrl?: string;
+  licenseClass?: string;
+  attributionRequired?: boolean;
+  attributionText?: string;
+};
+export type GameAssetManifestProvenance = {
+  ledgerPath: string;
+  recorded: number;
+  unrecorded: string[];
+  unknownLicense: string[];
+  attributionRequired: string[];
+  byOrigin: Record<string, number>;
+  byProvider: Record<string, number>;
+  origins: string[];
 };
 
 export type GameAssetManifestSummary = {
@@ -176,6 +202,7 @@ export type GameAssetManifest = {
   skippedReason?: 'compiled-bundle';
   assets: GameAssetManifestEntry[];
   summary: GameAssetManifestSummary;
+  provenance?: GameAssetManifestProvenance;
 };
 
 export type WorkspaceAssetMetaLookup = {
@@ -202,6 +229,7 @@ export type ScanGameAssetManifestInput = {
   textFiles: ReadonlyArray<{ path: string; content: string }>;
   remixState?: GameRemixState;
   workspaceAssetMeta?: ReadonlyMap<string, WorkspaceAssetMetaLookup>;
+  credits?: GameAssetCreditsFile | null;
 };
 
 function normalizePosix(raw: string): string | null {
@@ -615,15 +643,32 @@ export function scanGameAssetManifest(input: ScanGameAssetManifestInput): GameAs
   }
 
   const sourceOrder: Record<GameAssetSource, number> = { local: 0, workspace: 1, catalog: 2 };
+  const creditsByPath = new Map<string, GameAssetCredit>();
+  for (const credit of input.credits?.assets ?? []) creditsByPath.set(credit.file.toLowerCase(), credit);
   const allEntries: GameAssetManifestEntry[] = [
     ...localByLower.values(),
     ...workspaceByKey.values(),
     ...catalogById.values(),
   ]
-    .map(entry => ({
-      ...entry,
-      referencedIn: [...entry.referencedIn].sort(),
-    }))
+    .map(entry => {
+      const credit = entry.source === 'local' && entry.path ? creditsByPath.get(entry.path.toLowerCase()) : undefined;
+      return {
+        ...entry,
+        referencedIn: [...entry.referencedIn].sort(),
+        ...(credit ? {
+          origin: credit.origin,
+          sha256: credit.sha256,
+          ...(credit.author ? { author: credit.author } : {}),
+          ...(credit.sourceUrl ? { sourceUrl: credit.sourceUrl } : {}),
+          ...(credit.provider ? { provider: credit.provider } : {}),
+          ...(credit.license?.name ? { license: credit.license.name } : {}),
+          ...(credit.license?.url ? { licenseUrl: credit.license.url } : {}),
+          ...(credit.license?.licenseClass ? { licenseClass: credit.license.licenseClass } : {}),
+          ...(credit.license?.attributionRequired !== undefined ? { attributionRequired: credit.license.attributionRequired } : {}),
+          ...(credit.attributionText ? { attributionText: credit.attributionText } : {}),
+        } : {}),
+      };
+    })
     .sort((a, b) => sourceOrder[a.source] - sourceOrder[b.source] || a.id.localeCompare(b.id));
 
   const byKind: Record<GameAssetKind, number> = { image: 0, model3d: 0, audio: 0 };
@@ -633,6 +678,22 @@ export function scanGameAssetManifest(input: ScanGameAssetManifestInput): GameAs
     bySource[entry.source] += 1;
   }
 
+  const creditsSummary = gameAssetCreditsSummary(input.credits);
+  const localPaths = new Set(allEntries.filter(entry => entry.source === 'local' && entry.path).map(entry => entry.path!.toLowerCase()));
+  const recordedPaths = new Set(creditsByPath.keys());
+  const unrecorded = [...localPaths].filter(path => !recordedPaths.has(path)).sort();
+  const provenance = input.credits !== undefined
+    ? {
+        ledgerPath: 'asset-credits.json',
+        recorded: creditsSummary.recorded,
+        unrecorded,
+        unknownLicense: creditsSummary.unknownLicense,
+        attributionRequired: creditsSummary.attributionRequired,
+        byOrigin: creditsSummary.byOrigin,
+        byProvider: creditsSummary.byProvider,
+        origins: creditsSummary.origins,
+      }
+    : undefined;
   return {
     assets: allEntries,
     summary: {
@@ -640,6 +701,7 @@ export function scanGameAssetManifest(input: ScanGameAssetManifestInput): GameAs
       byKind,
       bySource,
     },
+    ...(provenance ? { provenance } : {}),
   };
 }
 
@@ -735,11 +797,22 @@ export async function collectGameAssetManifestFromDir(options: {
     }
   }
 
+  let credits: GameAssetCreditsFile | null = null;
+  try {
+    const raw = options.readTextFile
+      ? await options.readTextFile('asset-credits.json')
+      : await readFile(path.join(resolvedRoot, 'asset-credits.json'), 'utf8');
+    if (raw) credits = parseGameAssetCredits(raw);
+  } catch {
+    // A missing or unreadable ledger leaves local assets unrecorded for validation warnings.
+    credits = null;
+  }
   return scanGameAssetManifest({
     editableKind: options.editableKind,
     files: options.allFiles,
     textFiles,
     remixState: options.remixState,
     workspaceAssetMeta,
+    credits,
   });
 }

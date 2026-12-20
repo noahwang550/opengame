@@ -3,8 +3,18 @@ import { basename, dirname, join } from 'node:path';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { CatalogDimension, CatalogModel } from '../shared/model-catalog.ts';
+import {
+  catalogLicenseFields,
+  checkCatalogAcquireLicense,
+  TRUSTED_CC0_PROVIDERS,
+  type CatalogAcquireOptions,
+  type CatalogLicenseInput,
+  type CatalogLicenseObligations,
+} from '../shared/catalog-license.ts';
 import { loadPrismGameAssets, resetPrismGameAssetsCacheForTests, type PrismGameAssetItem } from '../shared/prism-game-assets.ts';
 import { ToolInputError } from '../shared/tool-input-error.ts';
+import { DIMENSION_PROVIDERS, isKnownProviderForDimension } from '../shared/free-resources/providers.ts';
+import { matchKenneyPacks, kenneyPackListing } from './model-catalog-kenney.ts';
 
 export { getBuiltInKitMeta, readBuiltInKitPreview } from './game-prop-catalog.ts';
 
@@ -28,7 +38,13 @@ type Dimension = CatalogDimension;
 type Kind = 'sprite' | 'ui' | 'model' | 'texture' | 'audio';
 type Listing = CatalogModel & { dimension: Dimension; kind: Kind; author?: string };
 
-export class CatalogUnavailableError extends Error {}
+export class CatalogUnavailableError extends Error {
+  readonly unavailableProviders: string[];
+  constructor(message = 'Model catalog unavailable', unavailableProviders: string[] = []) {
+    super(message);
+    this.unavailableProviders = unavailableProviders;
+  }
+}
 
 export function catalogDimension(input: unknown): Dimension {
   if (input == null) return '3d';
@@ -70,9 +86,36 @@ function cmsAudioPreviewUrl(item: PrismGameAssetItem): string | undefined {
   return pathname.startsWith('/sites/default/files/') && /\.(mp3|ogg|wav)$/i.test(pathname) ? url : undefined;
 }
 
+function licenseFieldsFor(
+  item: { title: string; provider: string; author?: string; sourceUrl?: string; license?: CatalogLicenseInput },
+  extras: { downloadable: boolean; sourceVerified?: boolean; evidenceUrl?: string; checkedAt?: string; format?: string; sizeBytes?: number; dimension?: Dimension; accountRequired?: boolean; paid?: boolean } = { downloadable: false },
+) {
+  const license = item.license;
+  return catalogLicenseFields({
+    title: item.title,
+    author: item.author,
+    provider: item.provider,
+    sourceUrl: item.sourceUrl,
+    name: typeof license?.name === 'string' ? license.name : undefined,
+    url: typeof license?.url === 'string' ? license.url : undefined,
+    commercialUse: typeof license?.commercialUse === 'boolean' ? license.commercialUse : undefined,
+    attributionRequired: typeof license?.attributionRequired === 'boolean' ? license.attributionRequired : undefined,
+    evidenceUrl: extras.evidenceUrl,
+    checkedAt: extras.checkedAt,
+    sourceVerified: extras.sourceVerified,
+    format: extras.format,
+    sizeBytes: extras.sizeBytes,
+    dimension: extras.dimension,
+    downloadable: extras.downloadable,
+    accountRequired: extras.accountRequired,
+    paid: extras.paid,
+  });
+}
+
 function cmsListing(item: PrismGameAssetItem, dimension: Dimension): Listing {
   const audioPreviewUrl = cmsAudioPreviewUrl(item);
-  return {
+  const downloadable = cmsDownloadAllowed(item);
+  const base = {
     id: `cms:${item.id}`,
     title: item.name.slice(0, 200),
     provider: item.provider.slice(0, 80),
@@ -81,9 +124,16 @@ function cmsListing(item: PrismGameAssetItem, dimension: Dimension): Listing {
     sourceUrl: item.sourceUrl,
     author: item.author?.slice(0, 200),
     license: item.license.slice(0, 120),
-    downloadable: cmsDownloadAllowed(item),
+    downloadable,
     kind: cmsKindFor(item),
     dimension,
+  } satisfies Listing;
+  return {
+    ...base,
+    ...licenseFieldsFor(
+      { title: base.title, provider: base.provider, author: base.author, sourceUrl: base.sourceUrl, license: { name: base.license } },
+      { downloadable, sourceVerified: downloadable, evidenceUrl: item.sourceUrl, dimension, format: item.previewUrl?.split('.').pop(), accountRequired: item.assetType === 'audio' ? false : undefined },
+    ),
   };
 }
 
@@ -207,8 +257,8 @@ function listingLinks(row: any, kind: Kind) {
 
 interface CatalogSource { query: string; kind: Kind; offset: number; provider?: string; providerIds?: Set<string>; emptyWindow?: boolean }
 interface CatalogState { sources: CatalogSource[]; pending: Listing[]; seen: Set<string>; localOffset?: number; hydrateLocal?: boolean }
-interface CatalogPage { models: Listing[]; nextCursor: string | null }
-export interface SearchModelsOptions { cursorSecret?: string }
+interface CatalogPage { models: Listing[]; nextCursor: string | null; degraded?: boolean; unavailableProviders?: string[] }
+export interface SearchModelsOptions { cursorSecret?: string; provider?: string }
 
 const CURSOR_TTL_MS = 30 * 60_000;
 const MAX_STATELESS_CURSOR_LEN = 6144;
@@ -320,36 +370,65 @@ function decodeStatelessCursor(cursor: string, key: string, localOnly: boolean, 
   }
   return undefined;
 }
-const modelProviders = ['polyhaven', 'polyfork', 'threedassets', 'grab3d', 'blenderkit', 'gazebofuel', 'wikimediacommons', 'opengameart'];
-const imageProviders = ['opengameart', 'kenney', 'itchio'];
-const textureProviders = ['polyhaven', 'ambientcg'];
+const modelProviders = DIMENSION_PROVIDERS['3d'];
+const imageProviders = DIMENSION_PROVIDERS['2d'];
+const textureProviders = DIMENSION_PROVIDERS.texture;
+
+export function resolveCatalogProvider(input: unknown, dimensionInput: unknown): string | undefined {
+  const dimension = catalogDimension(dimensionInput);
+  if (input === undefined || input === null) return undefined;
+  const value = typeof input === 'string' ? input.trim().toLowerCase() : '';
+  if (!value) throw new ToolInputError('Choose a supported provider', 'provider', 'invalid_format');
+  if (dimension === 'audio') throw new ToolInputError('Audio search is local-only; provider filtering is not supported for audio', 'provider', 'invalid_combination');
+  if (!isKnownProviderForDimension(value, dimension)) throw new ToolInputError('Unsupported provider "' + value + '" for ' + dimension + ' search', 'provider', 'invalid_format');
+  return value;
+}
 
 async function fetchModels(source: CatalogSource, limit: number) {
   const { query, kind, provider, offset } = source;
   const supported = kind === 'model' ? modelProviders : kind === 'texture' ? textureProviders : imageProviders;
   const params = new URLSearchParams({ q: query, type: kind, free: 'true', limit: String(limit), offset: String(offset), providers: provider ?? supported.join(',') });
-  if (kind === 'model') params.set('downloadable', 'true');
   const data = await metadata(`${api}/search?${params}`, AbortSignal.timeout(25_000));
   if (!Array.isArray(data.results)) throw new Error('Invalid catalog search response');
   const models: Listing[] = [];
   const raw = data.results.slice(0, limit);
   for (const row of raw) {
     if (row?.type !== kind || row.price?.free !== true || typeof row.id !== 'string' || row.id.length > 256 || typeof row.title !== 'string' || typeof row.provider !== 'string') continue;
+    if (provider && row.provider !== provider) continue;
     const [sourceUrl, thumbnailUrl] = listingLinks(row, kind);
     if (!thumbnailUrl || !sourceUrl) continue;
     const dim: Dimension = kind === 'model' ? '3d' : kind === 'texture' ? 'texture' : '2d';
-    models.push({ id: row.id, title: row.title.slice(0, 200), provider: row.provider.slice(0, 80),
-      thumbnailUrl, sourceUrl, kind, dimension: dim,
-      author: typeof row.author === 'string' ? row.author.slice(0, 200) : undefined,
-      license: typeof row.license?.name === 'string' ? row.license.name.slice(0, 120) : undefined,
-      downloadable: kind === 'model' && row.downloadable === true && Array.isArray(row.formats) && (
-        (row.provider === 'polyhaven' && modelId.test(row.id) && row.formats.some((format: string) => ['gltf', 'glb'].includes(format))) ||
-        (directGlbId.test(row.id) && row.formats.includes('glb'))),
-    });
+    const downloadable = kind === 'model' && row.downloadable === true && Array.isArray(row.formats) && (
+      (row.provider === 'polyhaven' && modelId.test(row.id) && row.formats.some((format: string) => ['gltf', 'glb'].includes(format))) ||
+      (directGlbId.test(row.id) && row.formats.includes('glb')));
+    const title = row.title.slice(0, 200);
+    const rowProvider = row.provider.slice(0, 80) as string;
+    const author = typeof row.author === 'string' ? row.author.slice(0, 200) : undefined;
+    const license = {
+      name: typeof row.license?.name === 'string' ? row.license.name.slice(0, 120) : undefined,
+      url: typeof row.license?.url === 'string' ? row.license.url : undefined,
+      commercialUse: typeof row.license?.commercialUse === 'boolean' ? row.license.commercialUse : undefined,
+      attributionRequired: typeof row.license?.attributionRequired === 'boolean' ? row.license.attributionRequired : undefined,
+    };
+    const licenseFields = licenseFieldsFor(
+      { title, provider: rowProvider, author, sourceUrl, license },
+      { downloadable, dimension: dim, format: Array.isArray(row.formats) ? (downloadable ? (row.formats.includes('glb') ? 'glb' : 'gltf') : undefined) : undefined, evidenceUrl: sourceUrl },
+    );
+    models.push({ id: row.id, title, provider: rowProvider, thumbnailUrl, sourceUrl, kind, dimension: dim,
+      author, license: license.name, downloadable, ...licenseFields });
   }
   const sources: CatalogSource[] = [];
   const statuses = Array.isArray(data.providers) ? data.providers.filter((p: any) => supported.includes(p?.provider) && (!provider || p.provider === provider)) : [];
-  if (statuses.length && statuses.every((p: any) => p.status === 'error')) throw new Error('Catalog provider unavailable');
+  if (provider) {
+    const status = statuses.find((p: any) => p.provider === provider);
+    if (!status || status.status !== 'ok') {
+      throw new CatalogUnavailableError('Catalog provider "' + provider + '" unavailable', [provider]);
+    }
+  }
+  const unavailableProviders = statuses.filter((p: any) => p.status === 'error').map((p: any) => String(p.provider));
+  if (statuses.length && statuses.every((p: any) => p.status === 'error')) {
+    throw new CatalogUnavailableError('Catalog provider unavailable', unavailableProviders.length ? unavailableProviders : (provider ? [provider] : []));
+  }
   for (const p of statuses) {
     if (p.status !== 'ok' || !Number.isSafeInteger(p.count) || p.count < 0) continue;
     const ids: string[] = raw.filter((row: any) => row?.provider === p.provider && typeof row.id === 'string').map((row: any) => row.id);
@@ -366,7 +445,7 @@ async function fetchModels(source: CatalogSource, limit: number) {
       sources.push({ query, kind, provider: p.provider, offset: nextOffset, providerIds, emptyWindow: !clipped && !ids.length });
     }
   }
-  return { models: models.sort((a, b) => Number(b.downloadable) - Number(a.downloadable)), sources };
+  return { models, sources, ...(unavailableProviders.length ? { degraded: true, unavailableProviders } : {}) };
 }
 
 const searches = new Map<string, Promise<CatalogPage>>();
@@ -385,18 +464,22 @@ function topicsFor(query: string, dimension: Dimension): [string, Kind][] {
   return [[query, 'sprite'], [query, 'ui']];
 }
 
-async function browseModels(query: string, dimension: Dimension, key: string, initial?: CatalogState, locale?: string, cursorSecret?: string): Promise<CatalogPage> {
-  const localOnly = (dimension === '3d' && kitOnlyQuery.test(query)) || dimension === 'audio';
+async function browseModels(query: string, dimension: Dimension, key: string, initial?: CatalogState, locale?: string, cursorSecret?: string, provider?: string): Promise<CatalogPage> {
+  const localOnly = !provider && ((dimension === '3d' && kitOnlyQuery.test(query)) || dimension === 'audio');
   // The empty-query 2d/3d home page keeps the live provider order and count verbatim, so built-in/CMS
   // items only fill it as an offline fallback instead of being prepended ahead of provider results.
-  const homeFallback = (dimension === '3d' || dimension === '2d') && !query;
+  const homeFallback = !provider && (dimension === '3d' || dimension === '2d') && !query;
+  const providerKind: Kind = dimension === '3d' ? 'model' : dimension === 'texture' ? 'texture' : (query && /\b(ui|hud|icons?|buttons?|cursors?|interfaces?|menus?)\b/i.test(query) && !/\b(sprites?|tiles?(?:sets?)?|effects?|vfx|animations?|characters?)\b/i.test(query) ? 'ui' : 'sprite');
   const sources: CatalogSource[] = initial
     ? [...initial.sources]
     : localOnly
       ? []
-      : topicsFor(query, dimension).map(([q, kind]) => ({ query: q, kind, offset: 0 }));
+      : provider
+        ? [{ query, kind: providerKind, offset: 0, provider }]
+        : topicsFor(query, dimension).map(([q, kind]) => ({ query: q, kind, offset: 0 }));
   const pending = initial ? [...initial.pending] : [];
   const seen = new Set(initial?.seen);
+  let degradedProviders: string[] = [];
   const seedBuiltInKits = async () => {
     for (const item of await matchBuiltInKits(query)) {
       if (seen.has(item.id)) continue;
@@ -412,10 +495,18 @@ async function browseModels(query: string, dimension: Dimension, key: string, in
     }
   };
   const shouldSeed = !initial || initial.hydrateLocal === true;
-  if (shouldSeed && dimension === '3d' && !homeFallback) await seedBuiltInKits();
-  const cmsSearch = dimension === 'texture' || dimension === 'audio'
-    || (!homeFallback && !localOnly && query.toLowerCase() !== 'opengame-kits');
+  if (shouldSeed && !provider && dimension === '3d' && !homeFallback) await seedBuiltInKits();
+  const cmsSearch = !provider && (dimension === 'texture' || dimension === 'audio'
+    || (!homeFallback && !localOnly && query.toLowerCase() !== 'opengame-kits'));
   if (shouldSeed && cmsSearch) await seedCmsAssets();
+  if (shouldSeed && dimension === '2d' && (!provider || provider === 'kenney') && (provider === 'kenney' || query.trim())) {
+    for (const pack of matchKenneyPacks(query)) {
+      const item = kenneyPackListing(pack) as unknown as Listing;
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      pending.push(item);
+    }
+  }
   if (initial?.hydrateLocal && initial.localOffset) pending.splice(0, initial.localOffset);
   if (pending.length < 24 && sources.length) {
     const batch = sources.splice(0, 4);
@@ -427,7 +518,19 @@ async function browseModels(query: string, dimension: Dimension, key: string, in
       if (dimension === '3d') await seedBuiltInKits();
       await seedCmsAssets();
     }
-    if (!shelves.length && !pending.length) throw new CatalogUnavailableError('Model catalog unavailable');
+    const failedProviders = [
+      ...shelves.flatMap(shelf => shelf.unavailableProviders ?? []),
+      ...fetched.flatMap(result => result.status === 'rejected' && result.reason instanceof CatalogUnavailableError ? result.reason.unavailableProviders : []),
+    ];
+    if (!shelves.length && !pending.length) {
+      if (provider) throw new CatalogUnavailableError('Catalog provider "' + provider + '" unavailable', failedProviders.length ? failedProviders : [provider]);
+      throw new CatalogUnavailableError('Model catalog unavailable', [...new Set(failedProviders)]);
+    }
+    if (failedProviders.length && provider) {
+      // Provider-filtered requests never mask an upstream failure behind a partial/empty list.
+      if (!shelves.some(shelf => shelf.models.length) && !pending.length) throw new CatalogUnavailableError('Catalog provider "' + provider + '" unavailable', [...new Set(failedProviders)]);
+    }
+    degradedProviders = [...new Set([...failedProviders, ...shelves.flatMap(shelf => shelf.unavailableProviders ?? [])])];
     for (let i = 0; i < Math.max(...shelves.map(shelf => shelf.sources.length)); i++) {
       for (const shelf of shelves) if (shelf.sources[i]) sources.push(shelf.sources[i]);
     }
@@ -442,7 +545,7 @@ async function browseModels(query: string, dimension: Dimension, key: string, in
       }
     }
   }
-  const models = pending.splice(0, 24);
+  const models = (pending.splice(0, 24)).filter(item => !provider || item.provider === provider);
   if (dimension === '3d') {
     const candidates = models.filter(item => directGlbId.test(item.id) && item.downloadable);
     for (const item of candidates) item.downloadable = false;
@@ -453,9 +556,12 @@ async function browseModels(query: string, dimension: Dimension, key: string, in
         item.downloadable = true;
         item.author = detail.author;
         item.license = detail.license.name;
+        Object.assign(item, licenseFieldsFor(
+          { title: item.title, provider: item.provider, author: detail.author, sourceUrl: detail.sourceUrl, license: detail.license },
+          { downloadable: true, sourceVerified: true, evidenceUrl: detail.sourceUrl, checkedAt: detail.checkedAt, dimension: '3d', format: 'glb' },
+        ));
       } catch { /* Keep the provider page available. */ }
     }));
-    if (query) models.sort((a, b) => Number(b.downloadable) - Number(a.downloadable));
   }
   if (dimension === '2d') {
     // Verify a bounded set of candidates. Unverified listings keep their source links.
@@ -465,9 +571,12 @@ async function browseModels(query: string, dimension: Dimension, key: string, in
         item.downloadable = true;
         item.author = original.author ?? item.author;
         item.license = original.license.name;
+        Object.assign(item, licenseFieldsFor(
+          { title: item.title, provider: item.provider, author: item.author, sourceUrl: original.sourceUrl, license: original.license },
+          { downloadable: true, sourceVerified: true, evidenceUrl: original.sourceUrl, checkedAt: original.checkedAt, dimension: '2d', format: 'png' },
+        ));
       } catch { /* The listing can still be browsed at the provider. */ }
     }));
-    if (query) models.sort((a, b) => Number(b.downloadable) - Number(a.downloadable));
   }
   const hasMore = pending.length > 0 || sources.length > 0;
   let nextCursor: string | null = null;
@@ -483,7 +592,7 @@ async function browseModels(query: string, dimension: Dimension, key: string, in
     if (continuations.size >= 256) continuations.delete(continuations.keys().next().value!);
     continuations.set(nextCursor, { key, state: nextState, expiresAt });
   }
-  return { models, nextCursor };
+  return { models, nextCursor, ...(degradedProviders.length ? { degraded: true, unavailableProviders: degradedProviders } : {}) };
 }
 
 export async function searchModels(input: unknown, dimensionInput?: unknown, cursor?: unknown, localeInput?: unknown, options?: SearchModelsOptions) {
@@ -491,8 +600,9 @@ export async function searchModels(input: unknown, dimensionInput?: unknown, cur
   const dimension = catalogDimension(dimensionInput);
   const locale = typeof localeInput === 'string' && localeInput.trim() ? localeInput.trim().slice(0, 32) : undefined;
   const cursorSecret = (options && 'cursorSecret' in options ? options.cursorSecret : defaultCursorSecret)?.trim() || undefined;
-  const localOnly = (dimension === '3d' && kitOnlyQuery.test(query)) || dimension === 'audio';
-  const key = JSON.stringify([dimension, query, locale ?? '']);
+  const provider = resolveCatalogProvider(options?.provider, dimension);
+  const localOnly = !provider && ((dimension === '3d' && kitOnlyQuery.test(query)) || dimension === 'audio');
+  const key = JSON.stringify([dimension, query, locale ?? '', provider ?? '']);
   let continuation: Continuation | undefined;
   let fromStateless = false;
   if (cursor != null) {
@@ -511,7 +621,7 @@ export async function searchModels(input: unknown, dimensionInput?: unknown, cur
   const existing = searches.get(requestKey);
   if (existing) return existing;
   if (searches.size >= 8) throw new CatalogUnavailableError('Too many catalog searches in progress');
-  const pending = browseModels(query, dimension, key, continuation?.state, locale, cursorSecret).then(result => {
+  const pending = browseModels(query, dimension, key, continuation?.state, locale, cursorSecret, provider).then(result => {
     if (continuation) {
       continuation.page = result;
       delete continuation.state;
@@ -613,7 +723,9 @@ async function originalPng(id: string, signal: AbortSignal) {
   if (!url || !localPath(name) || !/^[^/]+\.png$/i.test(name) || url !== `https://opengameart.org/sites/default/files/${name}` || file.format !== 'png' || file.group !== 'files' || !Number.isSafeInteger(file.sizeBytes) || file.sizeBytes <= 0 || file.sizeBytes > maxPng) throw new Error('Invalid original PNG manifest');
   const license = detail.license;
   if (typeof license?.name !== 'string' || !license.name.trim() || license.name.length > 120) throw new Error('Missing PNG license');
-  return { sourceUrl, author: typeof detail.author === 'string' ? detail.author.slice(0, 200) : undefined,
+  return { sourceUrl, title: typeof detail.title === 'string' ? detail.title.slice(0, 200) : undefined,
+    author: typeof detail.author === 'string' ? detail.author.slice(0, 200) : undefined,
+    checkedAt: new Date().toISOString(),
     license: { name: license.name, url: publicUrl(license.url, new Set(['creativecommons.org', 'www.gnu.org', 'opengameart.org'])),
       commercialUse: typeof license.commercialUse === 'boolean' ? license.commercialUse : undefined,
       attributionRequired: typeof license.attributionRequired === 'boolean' ? license.attributionRequired : undefined },
@@ -638,14 +750,48 @@ function verifyPng(data: Buffer) {
   throw new Error('Incomplete PNG image');
 }
 
-export async function pngBundle(id: string, signal: AbortSignal) {
-  const { file, ...details } = await originalPng(id, signal);
+export async function pngBundle(id: string, signal: AbortSignal, options: CatalogAcquireOptions = {}) {
+  const { file, checkedAt, ...details } = await originalPng(id, signal);
+  const gate = checkCatalogAcquireLicense({
+    name: details.license.name, url: details.license.url, commercialUse: details.license.commercialUse, attributionRequired: details.license.attributionRequired,
+    title: details.title, author: details.author, provider: 'opengameart', sourceUrl: details.sourceUrl, checkedAt,
+  }, options);
+  if (!gate.allowed) throw new ToolInputError(gate.message ?? 'License confirmation required before importing this asset', 'params', 'invalid_format');
   const body = await bytes(file.url, file.sizeBytes, signal);
   if (body.length !== file.sizeBytes) throw new Error('Incomplete PNG download');
   verifyPng(body);
-  const provenance = Buffer.from(JSON.stringify({ id, provider: 'opengameart', ...details, files: [file] }, null, 2) + '\n');
+  const provenance = Buffer.from(JSON.stringify({
+    id, provider: 'opengameart', ...details,
+    licenseClass: gate.licenseClass, attributionText: gate.obligations.attributionText, files: [file],
+  }, null, 2) + '\n');
   const hash = createHash('sha256').update(provenance).update(body).digest('hex');
-  return { folder: `image-${hash.slice(0, 32)}`, name: file.path, contents: new Map([['provenance.json', provenance], [file.path, body]]) };
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  return {
+    folder: `image-${hash.slice(0, 32)}`, name: file.path,
+    contents: new Map([['provenance.json', provenance], [file.path, body]]),
+    receipt: catalogReceipt({ catalogId: id, provider: 'opengameart', title: details.title, author: details.author, sourceUrl: details.sourceUrl, obligations: gate.obligations, file: file.path, sha256, sizeBytes: body.length }),
+  };
+}
+
+function catalogReceipt(input: {
+  catalogId: string; provider: string; title?: string; author?: string; sourceUrl?: string;
+  obligations: CatalogLicenseObligations; file: string; sha256: string; sizeBytes: number;
+}) {
+  return {
+    catalogId: input.catalogId,
+    provider: input.provider,
+    ...(input.title ? { title: input.title } : {}),
+    ...(input.author ? { author: input.author } : {}),
+    ...(input.sourceUrl ? { sourceUrl: input.sourceUrl } : {}),
+    license: input.obligations,
+    attributionText: input.obligations.attributionText,
+    evidenceUrl: input.obligations.evidenceUrl,
+    checkedAt: input.obligations.checkedAt,
+    sourceVerified: true,
+    ...(TRUSTED_CC0_PROVIDERS[input.provider]?.reviewExpiresAt ? { reviewExpiresAt: TRUSTED_CC0_PROVIDERS[input.provider].reviewExpiresAt } : {}),
+    file: { path: input.file, sha256: input.sha256, sizeBytes: input.sizeBytes },
+    acquiredAt: new Date().toISOString(),
+  };
 }
 
 function glbFile(files: any, provider: string, slug: string, thumbnailUrl: string) {
@@ -684,14 +830,21 @@ async function originalGlb(id: string, signal: AbortSignal) {
   const license = detail.license;
   if (typeof license?.name !== 'string' || !license.name.trim() || license.name.length > 120) throw new Error('Missing GLB license');
   const file = glbFile(detail.files, provider, slug, thumbnailUrl);
-  return { provider, slug, sourceUrl, thumbnailUrl, file, author: typeof detail.author === 'string' ? detail.author.slice(0, 200) : undefined,
+  return { provider, slug, sourceUrl, thumbnailUrl, file, title: typeof detail.title === 'string' ? detail.title.slice(0, 200) : undefined,
+    author: typeof detail.author === 'string' ? detail.author.slice(0, 200) : undefined,
+    checkedAt: new Date().toISOString(),
     license: { name: license.name, url: publicUrl(license.url, new Set(['creativecommons.org', new URL(sourceUrl).hostname]))?.split(/[?#]/)[0],
       commercialUse: typeof license.commercialUse === 'boolean' ? license.commercialUse : undefined,
       attributionRequired: typeof license.attributionRequired === 'boolean' ? license.attributionRequired : undefined } };
 }
 
-async function directGlbBundle(id: string, signal: AbortSignal) {
-  const { provider, slug, sourceUrl, thumbnailUrl, author, license, file } = await originalGlb(id, signal);
+async function directGlbBundle(id: string, signal: AbortSignal, options: CatalogAcquireOptions = {}) {
+  const { provider, slug, sourceUrl, thumbnailUrl, title, author, license, checkedAt, file } = await originalGlb(id, signal);
+  const gate = checkCatalogAcquireLicense({
+    name: license.name, url: license.url, commercialUse: license.commercialUse, attributionRequired: license.attributionRequired,
+    title, author, provider, sourceUrl, checkedAt,
+  }, options);
+  if (!gate.allowed) throw new ToolInputError(gate.message ?? 'License confirmation required before importing this asset', 'params', 'invalid_format');
   const manifest = await metadata(`${api}/assets/${encodeURIComponent(id)}/files?format=glb`, signal);
   if (manifest?.id !== id || manifest.license?.name !== license.name) throw new Error('GLB manifest mismatch');
   const original = glbFile(manifest.files, provider, slug, thumbnailUrl);
@@ -701,18 +854,38 @@ async function directGlbBundle(id: string, signal: AbortSignal) {
   const body = await bytes(original.url, exactSize ?? maxGlb, signal);
   if (exactSize !== undefined && body.length !== exactSize) throw new Error('Incomplete GLB download');
   verifyModel({ ...file, size: body.length }, body, []);
-  const provenance = Buffer.from(JSON.stringify({ id, provider, sourceUrl, author, license,
-    files: [{ path: file.path, url: file.stableUrl, sizeBytes: body.length }] }, null, 2) + '\n');
+  const provenance = Buffer.from(JSON.stringify({
+    id, provider, sourceUrl, author, license, title,
+    licenseClass: gate.licenseClass, attributionText: gate.obligations.attributionText,
+    files: [{ path: file.path, url: file.stableUrl, sizeBytes: body.length }],
+  }, null, 2) + '\n');
   const hash = createHash('sha256').update(provenance).update(body).digest('hex');
-  return { folder: `model-${hash.slice(0, 32)}`, name: file.path, contents: new Map([['provenance.json', provenance], [file.path, body]]) };
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  return {
+    folder: `model-${hash.slice(0, 32)}`, name: file.path,
+    contents: new Map([['provenance.json', provenance], [file.path, body]]),
+    receipt: catalogReceipt({ catalogId: id, provider, title, author, sourceUrl, obligations: gate.obligations, file: file.path, sha256, sizeBytes: body.length }),
+  };
 }
 
-export async function modelBundle(id: string, signal: AbortSignal) {
+export async function modelBundle(id: string, signal: AbortSignal, options: CatalogAcquireOptions = {}) {
   if (kitId.test(id)) return localKitBundle(id);
-  if (directGlbId.test(id)) return directGlbBundle(id, signal);
+  if (directGlbId.test(id)) return directGlbBundle(id, signal, options);
   const detail = await metadata(`${api}/assets/${encodeURIComponent(id)}`, signal);
   const sourceUrl = `https://polyhaven.com/a/${id.slice('polyhaven:'.length)}`;
   if (detail?.id !== id || detail.provider !== 'polyhaven' || detail.url !== sourceUrl || detail.type !== 'model' || detail.price?.free !== true || detail.downloadable !== true) throw new Error('No supported free Poly Haven model');
+  const license = detail.license;
+  if (typeof license?.name !== 'string' || !license.name.trim() || license.name.length > 120) throw new Error('Missing or inconsistent model license');
+  const title = typeof detail.title === 'string' ? detail.title.slice(0, 200) : undefined;
+  const author = typeof detail.author === 'string' ? detail.author.slice(0, 200) : undefined;
+  const checkedAt = new Date().toISOString();
+  const gate = checkCatalogAcquireLicense({
+    name: license.name, url: publicUrl(license.url, new Set(['creativecommons.org'])),
+    commercialUse: typeof license.commercialUse === 'boolean' ? license.commercialUse : undefined,
+    attributionRequired: typeof license.attributionRequired === 'boolean' ? license.attributionRequired : undefined,
+    title, author, provider: 'polyhaven', sourceUrl, checkedAt,
+  }, options);
+  if (!gate.allowed) throw new ToolInputError(gate.message ?? 'License confirmation required before importing this asset', 'params', 'invalid_format');
   const manifest = await metadata(`${api}/assets/${encodeURIComponent(id)}/files?format=gltf&resolution=1k`, signal);
   const primary = Array.isArray(manifest.files) && manifest.files.find((file: any) => /\.(glb|gltf)$/i.test(file?.filename));
   if (manifest.id !== id || !primary || !Array.isArray(primary.includes ?? []) || (primary.includes?.length ?? 0) > 48) throw new Error('No supported model download');
@@ -723,14 +896,13 @@ export async function modelBundle(id: string, signal: AbortSignal) {
   const contents = new Map<string, Buffer>();
   const hash = createHash('sha256');
   hash.update(id);
-  const license = detail.license;
-  if (typeof license?.name !== 'string' || !license.name.trim() || license.name.length > 120 || license.name !== manifest.license?.name) throw new Error('Missing or inconsistent model license');
+  if (license.name !== manifest.license?.name) throw new Error('Missing or inconsistent model license');
   const provenance = Buffer.from(JSON.stringify({
-    id, provider: 'polyhaven', sourceUrl,
-    author: typeof detail.author === 'string' ? detail.author.slice(0, 200) : undefined,
+    id, provider: 'polyhaven', sourceUrl, title, author,
     license: { name: license.name, url: publicUrl(license.url, new Set(['creativecommons.org'])),
       commercialUse: typeof license.commercialUse === 'boolean' ? license.commercialUse : undefined,
       attributionRequired: typeof license.attributionRequired === 'boolean' ? license.attributionRequired : undefined },
+    licenseClass: gate.licenseClass, attributionText: gate.obligations.attributionText,
     files: files.map(file => ({ path: file.path, url: file.url, sizeBytes: file.size })),
   }, null, 2) + '\n');
   contents.set('provenance.json', provenance);
@@ -744,7 +916,12 @@ export async function modelBundle(id: string, signal: AbortSignal) {
     hash.update(JSON.stringify([file.path, file.size])).update(body);
   }
   const folder = `model-${hash.digest('hex').slice(0, 32)}`;
-  return { folder, name: main.path, contents };
+  const mainBody = contents.get(main.path)!;
+  const sha256 = createHash('sha256').update(mainBody).digest('hex');
+  return {
+    folder, name: main.path, contents,
+    receipt: catalogReceipt({ catalogId: id, provider: 'polyhaven', title, author, sourceUrl, obligations: gate.obligations, file: main.path, sha256, sizeBytes: mainBody.length }),
+  };
 }
 
 
@@ -758,6 +935,10 @@ export async function cmsTextureBundle(id: string, signal: AbortSignal) {
   if (!url) throw new Error('Invalid CMS texture download URL');
   const filename = basename(new URL(url).pathname);
   if (!localPath(filename) || !/\.(jpe?g|png|webp)$/i.test(filename)) throw new Error('Invalid CMS texture filename');
+  const license = { name: entry.license, url: 'https://creativecommons.org/publicdomain/zero/1.0/', commercialUse: true, attributionRequired: false };
+  const checkedAt = new Date().toISOString();
+  const gate = checkCatalogAcquireLicense({ ...license, title: entry.name.slice(0, 200), author: entry.author, provider: entry.provider, sourceUrl: entry.sourceUrl, checkedAt });
+  if (!gate.allowed) throw new ToolInputError(gate.message ?? 'License confirmation required before importing this asset', 'params', 'invalid_format');
   const body = await bytes(url, maxPng * 2, signal);
   verifyTexture(filename, body);
   const provenance = Buffer.from(JSON.stringify({
@@ -765,11 +946,18 @@ export async function cmsTextureBundle(id: string, signal: AbortSignal) {
     provider: entry.provider,
     sourceUrl: entry.sourceUrl,
     author: entry.author,
-    license: { name: entry.license, url: 'https://creativecommons.org/publicdomain/zero/1.0/', commercialUse: true, attributionRequired: false },
+    title: entry.name.slice(0, 200),
+    license,
+    licenseClass: gate.licenseClass, attributionText: gate.obligations.attributionText,
     files: [{ path: filename, url, sizeBytes: body.length }],
   }, null, 2) + '\n');
   const hash = createHash('sha256').update(provenance).update(body).digest('hex');
-  return { folder: `texture-${hash.slice(0, 32)}`, name: filename, contents: new Map([['provenance.json', provenance], [filename, body]]) };
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  return {
+    folder: `texture-${hash.slice(0, 32)}`, name: filename,
+    contents: new Map([['provenance.json', provenance], [filename, body]]),
+    receipt: catalogReceipt({ catalogId: id, provider: entry.provider, title: entry.name.slice(0, 200), author: entry.author, sourceUrl: entry.sourceUrl, obligations: gate.obligations, file: filename, sha256, sizeBytes: body.length }),
+  };
 }
 
 export { kitId };

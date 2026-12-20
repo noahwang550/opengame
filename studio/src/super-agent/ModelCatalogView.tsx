@@ -12,7 +12,8 @@ import { RemixIcon } from '../icons/RemixIcons';
 import { newTrackingId } from '../motion/reporting';
 import { trackV2ElementClicked, trackV2SearchFinished } from '../motion/trackingV2';
 import { motionApi } from '../motion/useWorkspace';
-import { catalogDownloadPrompt, catalogUseInGamePrompt, type CatalogDimension, type CatalogModel } from '../../../shared/model-catalog';
+import { catalogAcquisitionGuide, catalogUseInGamePrompt, type CatalogDimension, type CatalogModel } from '../../../shared/model-catalog';
+import { providerDisplayName } from '../../../shared/free-resources/providers';
 import { sanitizeSnakeEnum } from '../../../tracking/v2/contract.ts';
 import './modelCatalog.css';
 
@@ -126,9 +127,38 @@ function CatalogPlaceholders({ count }: { count: number }) {
   </li>);
 }
 
-export function ModelCatalogView({ query, dimension, conversationId, onAskAgent, onDimension, onQuery, reloadKey, acquire, notify }: {
+function SourceGuide({ model, dimension, locale }: { model: CatalogModel; dimension: CatalogDimension; locale: string }) {
+  const { t } = useI18n();
+  const portalContainer = useStudioPortalContainer();
+  const source = officialPage(model);
+  const guide = catalogAcquisitionGuide(model, { dimension, locale });
+  const text = locale.startsWith('zh') ? guide.zh : guide.en;
+  return <Dialog.Root>
+    <Dialog.Trigger render={<Button type="button" variant="ghost" size="sm" />}>{t('How to get it')}</Dialog.Trigger>
+    <Dialog.Portal container={portalContainer}>
+      <Dialog.Backdrop className="om-sa-lightbox-backdrop" />
+      <Dialog.Popup className="om-sa-lightbox-popup om-model-guide-popup">
+        <div className="om-sa-lightbox-head">
+          <div className="om-sa-lightbox-title">
+            <Dialog.Title className="om-sa-lightbox-heading">{model.title}</Dialog.Title>
+            <span className="om-sa-lightbox-sub">{providerName(model)} · {model.license || t('License not specified')}</span>
+          </div>
+          <Dialog.Close render={<IconButton variant="ghost" aria-label={t('Close')} icon={<RemixIcon name="close-line" size={16} />} />} />
+        </div>
+        <div className="om-model-guide-body">
+          <p>{text}</p>
+          {source && <a className="om-model-guide-link" href={source.href} target="_blank" rel="noopener noreferrer">{t('Open source page')}<RemixIcon name="external-link-line" size={13} /></a>}
+        </div>
+      </Dialog.Popup>
+    </Dialog.Portal>
+  </Dialog.Root>;
+}
+
+export function ModelCatalogView({ query, dimension, conversationId, onAskAgent, onDimension, onQuery, reloadKey, acquire, notify, provider, onProviderChange }: {
   query: string;
   dimension: CatalogDimension;
+  provider?: string;
+  onProviderChange?: (provider: string | undefined) => void;
   conversationId?: string;
   onAskAgent?: (conversationId: string, prompt: string) => void;
   onDimension: (dimension: CatalogDimension) => void;
@@ -238,7 +268,8 @@ export function ModelCatalogView({ query, dimension, conversationId, onAskAgent,
       const dimParam = dimension === '3d' ? '' : `&dimension=${dimension}`;
       const localizedSearch = Boolean(query) || dimension === 'texture' || dimension === 'audio';
       const localeParam = localizedSearch && locale && locale !== 'en' ? `&locale=${encodeURIComponent(locale)}` : '';
-      const path = `/model-catalog/search?q=${encodeURIComponent(query)}${dimParam}${localeParam}`;
+      const providerParam = provider ? `&provider=${encodeURIComponent(provider)}` : '';
+      const path = `/model-catalog/search?q=${encodeURIComponent(query)}${dimParam}${localeParam}${providerParam}`;
       const startedAt = Date.now();
       try {
         const page = await motionApi<{ models: CatalogModel[]; nextCursor?: string | null }>(path + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''), { signal: controller.signal });
@@ -279,7 +310,7 @@ export function ModelCatalogView({ query, dimension, conversationId, onAskAgent,
     loadMore.current = () => { void load(); };
     void load(true);
     return () => { controller.abort(); clearTimeout(placeholderTimer); };
-  }, [query, dimension, locale, attempt, reloadKey]);
+  }, [query, dimension, locale, attempt, reloadKey, provider]);
 
   useEffect(() => {
     const target = sentinel.current;
@@ -355,9 +386,15 @@ export function ModelCatalogView({ query, dimension, conversationId, onAskAgent,
       <span className="om-model-mark" aria-hidden="true"><RemixIcon name="stack-line" size={24} /></span>
       <div>
       <h2>{t('Game asset catalog')}</h2>
-      <p className="om-model-sources">{t('Add supported assets directly or ask the Agent to download an item.')}</p>
+      <p className="om-model-sources">{t('Search free assets. Safe CC0 items can be added directly; source-page items open their official page with download guidance.')}</p>
       </div>
     </header>
+    {provider && <div className="om-model-provider-row">
+      <span className="om-model-provider-chip">
+        <span>{t('Filtered by {provider}', { provider: providerDisplayName(provider) })}</span>
+        {onProviderChange && <IconButton type="button" variant="ghost" size="sm" aria-label={t('Clear provider filter')} icon={<RemixIcon name="close-line" size={13} />} onClick={() => onProviderChange(undefined)} />}
+      </span>
+    </div>}
     <div className="om-segmented om-model-dimensions" role="group" aria-label={t('Asset dimension')}>
       {dimensionTabs.map(([value, label]) => <Button key={value} variant="plain" className="om-nav-item"
         aria-pressed={dimension === value} onClick={() => {
@@ -448,20 +485,10 @@ export function ModelCatalogView({ query, dimension, conversationId, onAskAgent,
             );
             void add(model);
           }}>{t(model.provider === 'opengame-kits' && targetGame ? 'Add to game' : 'Add to workspace')}</Button>}
-          {(model.provider !== 'opengame-kits' && (!model.downloadable || failedImports.has(model.id))) && <Button type="button" variant="ghost" size="sm" disabled={!conversationId || !onAskAgent}
-            onClick={() => {
-              trackV2ElementClicked(
-                {
-                  page: 'studio',
-                  area: 'free_asset_library',
-                  element: 'use_in_chat',
-                  position: index + 1,
-                  option_value: sanitizeSnakeEnum(dimension),
-                },
-                { studio: 'game', workType: 'game' },
-              );
-              if (conversationId) onAskAgent?.(conversationId, catalogDownloadPrompt({ ...model, sourceUrl: officialPage(model) ? model.sourceUrl : undefined }, { dimension, conversationId, locale }));
-            }}>{t('Use in chat')}</Button>}
+          {model.provider !== 'opengame-kits' && (!model.downloadable || failedImports.has(model.id)) && <>
+            {officialPage(model) && <a className="om-model-source-link" href={officialPage(model)!.href} target="_blank" rel="noopener noreferrer">{t('Open source page')}<RemixIcon name="external-link-line" size={12} /></a>}
+            <SourceGuide model={model} dimension={dimension} locale={locale} />
+          </>}
         </div>
         </div>
       </li>)}<CatalogPlaceholders count={results === 'loading' ? 6 : appendCount} /></ul>}

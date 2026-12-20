@@ -23,6 +23,7 @@
  */
 import { shelfGameTuning } from './shelf/game-tuning.ts';
 import { createHash } from 'node:crypto';
+import { CATALOG_IMPORT_GAME_TOOL } from '../../shared/catalog-import-tool.ts';
 import { tmpdir } from 'node:os';
 import type { CloudAssetIndexCall } from '../../src/mcp/tool-dispatcher.ts';
 import type { PilotShelfRevisions, PilotTurnClaims } from '../../src/auth/pilot-turn-token.ts';
@@ -48,6 +49,7 @@ export const CLOUD_GAME_TOOL_NAMES = [
   'openmotion_game_get',
   'openmotion_game_search_game_props',
   'openmotion_game_import_game_prop',
+  CATALOG_IMPORT_GAME_TOOL,
   'openmotion_game_install_runtime_kit',
   'openmotion_game_tune',
   'openmotion_game_customize',
@@ -804,6 +806,31 @@ export function createCloudGameTools(options: CloudGameToolsOptions): CloudGameT
         return { ...await searchGameProps(call.args.query), revision };
       }
       if (tool === 'import_game_prop') return games.importBuiltInProp(gameId, call.args.catalogId, call.args.palette, revision);
+      if (tool === 'import_catalog_asset') {
+        if (!shelf) throw fail('Shelf storage is unavailable.', 503, 'shelf_unavailable');
+        const catalogId = typeof call.args.catalogId === 'string' ? call.args.catalogId.trim() : '';
+        if (!catalogId) throw fail('catalogId is required.', 400, 'invalid_argument');
+        const { catalogBundle, isAcquirableCatalogId, prepareCatalogImport } = await import('../model-catalog.ts');
+        const { ToolInputError } = await import('../../shared/tool-input-error.ts');
+        if (!isAcquirableCatalogId(catalogId)) throw new ToolInputError('Choose a downloadable catalog model, texture, OGA PNG, or Kenney pack ID', 'catalogId', 'invalid_format');
+        const options = { licenseAcknowledged: call.args.licenseAcknowledged === true, nonCommercialAcknowledged: call.args.nonCommercialAcknowledged === true };
+        const bundle = await catalogBundle(catalogId, options);
+        const prepared = prepareCatalogImport(bundle, { catalogId, options, dimension: typeof call.args.dimension === 'string' ? call.args.dimension as never : undefined });
+        const { importShelfCatalogAsset } = await import('./shelf/game-asset-credits.ts');
+        const imported = await importShelfCatalogAsset(shelf, projectId, prepared.files, prepared.credits, revision);
+        return {
+          projectId: gameId,
+          catalogId,
+          folder: prepared.folder,
+          files: prepared.files.map(file => file.path),
+          ledgerPath: imported.ledgerPath,
+          receipt: { ...prepared.receipt, autoAdopted: prepared.autoAdopted, confirmedBy: prepared.confirmedBy, projectFiles: prepared.assetFiles.map(file => file.path), revision: imported.revision },
+          imported: imported.imported,
+          skipped: imported.skipped,
+          ledgerEntries: imported.ledgerEntries,
+          revision: imported.revision,
+        };
+      }
       if (tool === 'install_runtime_kit') return games.installRuntimeKits(gameId, call.args.kitIds ?? call.args.catalogId, revision);
       if (tool === 'customize') {
         if (call.args.subAction === 'get') {

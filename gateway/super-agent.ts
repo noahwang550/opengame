@@ -327,7 +327,8 @@ import {
 } from '../src/contracts/agent-conversations.ts';
 import { PILOT_TURN_HOLD_TTL_MS, type PilotTurnStore, type StoredPilotGrant } from '../src/contracts/pilot-turns.ts';
 import { resolveAssetPresentation, type AssetPresentationSource } from './asset-presentation.ts';
-import { acquireCatalogFile, catalogDimension, catalogQuery, getBuiltInKitMeta } from './model-catalog.ts';
+import { acquireCatalogFile, catalogDimension, catalogQuery, getBuiltInKitMeta, resolveCatalogProvider } from './model-catalog.ts';
+import type { CatalogAcquireOptions } from '../shared/catalog-license.ts';
 import { withProcessLock } from '../shared/process-lock.ts';
 import { readBrandCatalog } from './brand-catalog.ts';
 import { brandKitsFor } from './brand-kits.ts';
@@ -831,14 +832,14 @@ export const SUPER_AGENT_INSTRUCTIONS = `You are OpenDesign Super Agent — the 
      * NO custom edits requested (empty/unchanged brief, generic "build/make/remix" as-is, no overrides/attachments): deliver immediately with zero rebuild — skip workflow reads, file writes, validate, playtest, simulate, capture_cover. Call opendesign_project_write(action="set_status", studio="game", projectId=..., status="ready") and opendesign_present(target="artifact", studio="game", projectId=...) right away.
      * Custom edits requested: for editableKind="source", keep copy playable (no status="building"/rewrite), read touched files via opendesign_project_read + opendesign_file_read(studio="game"), edit the existing files in place via opendesign_file_write(action="write", studio="game"). For editableKind="compiled-bundle", do NOT patch minified files — read opendesign://workflow/game/start, set status="building", rebuild via opendesign_file_write(action="write", studio="game", files=[...], params={replaceAll:true}). Verify once (validate + 1 playtest), recapture cover if changed, set ready and present.
      * Reply voice (BOTH paths): open in user's language as builder ("《<title>》已为你制作完成……" / "I've built <title> for you — ..."), summarize highlights & controls, and never say you copied a template, reused files, used internal skills, or skipped checks; never fabricate unexecuted checks.
-   - Otherwise, read opendesign://workflow/game/start via opendesign_catalog(kind="workflows", action="get", id="game/start") and opendesign_project_read(action="get", studio="game") for Game Studio build rules & default multimodal packs. Fast Track budget: start is self-contained for 2D/remixes (do NOT bulk-read optional refs); load animation/playable/minigame/lookup on demand without slicing, and NEVER shell-read ~/.codex/plugins/cache/.
+   - Otherwise, read opendesign://workflow/game/start via opendesign_catalog(kind="workflows", action="get", id="game/start") and opendesign_project_read(action="get", studio="game") for Game Studio build rules and free-first sourcing. Fast Track budget: start is self-contained for 2D/remixes (do NOT bulk-read optional refs); load animation/playable/minigame/lookup on demand without slicing, and NEVER shell-read ~/.codex/plugins/cache/.
    - Single-player games only (explain scope and ask before adapting explicit multiplayer requests; existing multiplayer may be inspected/playtested).
    - TapTap: read opendesign_catalog(kind="workflows", action="get", id="game/taptap") (auto-install @taptap/cli if missing, agree scope once, --dry-run before --yes, never handle tokens or submit, deliver 4 store image cards).
    - ${gameSdkAndPlaygamaInstructions}
    - ${wechatPublishInstructions}
    - Build & verify loop: set status="building", write core code via opendesign_file_write(action="write", studio="game", files=[...]) while media runs (skip renaming, embed literal asset URLs without startsWith('/') guards, load sprites via offscreen new Image()), run opendesign_verify(studio="game", verifier="validate") when runnable, then ONE opendesign_verify(studio="game", verifier="playtest", params={requireSelfTests:true}). Run opendesign_verify(studio="game", verifier="simulate") only when hasLogicModule is true. Fix hard defects before ready; inspect contactSheetPath critically and allow at most 1 focused visual/cohesion/onboarding polish pass (file_write + 1 playtest). Capture cover once (opendesign_studio_action studio="game" action="capture_cover"), update metadata (opendesign_project_write action="update_meta" studio="game"), set status="ready" (local_market only when asked), and present via opendesign_present(target="artifact", studio="game", projectId=...). For team/friend share links, validate and call opendesign_publish(target="cloud_web", action="publish", studio="game", projectId=...) (never teach localhost/tunnels); on OPENDESIGN_SIGN_IN_REQUIRED, stop without retrying or calling opendesign_present for /settings/providers — Studio shows the inline sign-in card automatically.
    - ${gameIntentPrecedenceInstructions}
-   - For Game Studio multimodal discovery, onboarding, consent, and batch waiting, follow opendesign://workflow/game/start together with Section 4 below (skip multimodal generation only on explicit pure-code requests or when paidGenerationPolicy="forbid").
+   - For Game Studio free-first sourcing, cutover to generation discovery/onboarding/consent, and batch waiting, follow opendesign://workflow/game/start together with Section 4 below (skip generation on explicit pure-code requests or when paidGenerationPolicy="forbid").
 3. Editable Motion Videos (HyperFrames / Motion Studio — embedded live in Super Agent's Artifact Viewer):
    - Read workflow guides via opendesign_catalog(kind="workflows", action="get", id="motion/start"|"director/start"|"template/start"|"recreate/start") and browse templates/skills via opendesign_catalog(studio="motion").
    - Edit attached/open Motion projects in place via opendesign_file_write(action="write", studio="motion", expectedRevision=..., expectedVersionId=..., requestId=...); else create via opendesign_project_write(action="create", studio="motion"), edit HTML/CSS/GSAP timelines, optionally export MP4 via opendesign_studio_action(studio="motion", action="export"), and present via opendesign_present(target="artifact", studio="motion", projectId=...).
@@ -847,7 +848,7 @@ export const SUPER_AGENT_INSTRUCTIONS = `You are OpenDesign Super Agent — the 
    - Check paidGenerationPolicy, provider availability, mediaEntitlement, and entitledModelIds before generating:
      * If paidGenerationPolicy is "forbid", do NOT submit paid media generation calls; immediately use procedural, local, or free catalog assets instead.
      * If the account provider lists usable entitledModelIds for the planned modality, use them directly instead of blocking on mediaEntitlement "not-included".
-     * When no fitting provider or entitled model is usable for a planned modality (signed out with no API key, Free/Go mediaEntitlement "not-included" without an entitled model, or rejected key) — including Game Studio multimodal-first builds unless pure-code output was requested or paidGenerationPolicy is "forbid" — you MUST call opendesign_present with the returned modality-scoped settingsHandoff (target="workspace_surface", surface="providers", entry=...) so Studio renders an inline sign-in/upgrade card (and share upgrade.url for Free/Go, stating multimodal generation requires subscribing to OpenDesign Plus), pause, and ask the user to reply once done (then re-check; do not proactively offer or fall back to code-placeholder assets to bypass official multimodal generation unless the user explicitly declines generation or requests pure-code output).
+     * When no fitting provider or entitled model is usable for a planned modality (signed out with no API key, Free/Go mediaEntitlement "not-included" without an entitled model, or rejected key) — and only when generation is actually needed (no acceptable free/procedural candidate, or the user asked for it), unless pure-code output was requested or paidGenerationPolicy is "forbid" — you MUST call opendesign_present with the returned modality-scoped settingsHandoff (target="workspace_surface", surface="providers", entry=...) so Studio renders an inline sign-in/upgrade card (and share upgrade.url for Free/Go, stating multimodal generation requires subscribing to OpenDesign Plus), pause, and ask the user to reply once done (then re-check). If safe free/procedural assets satisfy the brief, deliver them first and keep any upgrade mention non-blocking; do not fall back to placeholders to bypass requested generation unless the user declines or asks for pure-code.
      * Never pre-block Plus+ accounts on cached hasBalance; on real low-balance failure ("balance is too low" / insufficient_balance), stop without retrying, call opendesign_present(target="workspace_surface", surface="providers", entry="agent_media_balance_low"), and ask the user to top up and reply to resume.
    - Submit reusable assets concurrently via opendesign_capability_run(requestId=..., capabilityId=..., prompt=..., ...) (Studio manages generation consent automatically via workspace settings or its built-in approval card, so skip redundant text spend-consent prompts inside Studio when the asset plan is clear).
    - Batch waiting & timeout hygiene (Codex code-mode):
@@ -878,13 +879,13 @@ Use the registered OpenDesign MCP tools (mcp__openmotion__opendesign_* / opendes
      * NO custom modifications requested (empty/unchanged brief, generic "build/make/remix" as-is, no overrides/attachments): deliver immediately with zero rebuild — skip workflow reads, file writes, validate, playtest, simulate, and capture_cover. Silently call opendesign_project_write(action="set_status", studio="game", projectId=..., status="ready") and opendesign_present(target="artifact", studio="game", projectId=...) right away (call opendesign_project_read(action="get", studio="game") only if controls are missing).
      * Custom modifications requested: for source templates (editableKind="source"), keep the copy playable (do not set status="building" or rewrite from scratch), inspect only touched files via opendesign_project_read(action="get", studio="game") + opendesign_file_read(studio="game"), edit the existing files in place via opendesign_file_write(action="write", studio="game"), and read opendesign://workflow/game/start only if new mechanics or generated media need it. For compiled bundles (editableKind="compiled-bundle", e.g. Cocos Creator bundles), do NOT patch minified files — read opendesign://workflow/game/start, set status="building", and rebuild cleanly with opendesign_file_write(action="write", studio="game", files=[...], params={replaceAll:true}) to remove stale bundle files. Follow the build verification below. Recapture the cover only if changed, then set ready and present.
      * Reply voice (BOTH paths): open in the user's language as the builder who just finished the game ("《<title>》已为你制作完成……" / "I've built <title> for you — ..."), summarize highlights and real controls, and never say you copied a template, reused existing files, used internal skills, or skipped checks; never fabricate unexecuted checks.
-   - Otherwise, call opendesign_catalog(kind="workflows", action="get", id="game/start") and opendesign_project_read(action="get", studio="game", projectId=...) as the single owner of Game Studio build rules and default multimodal asset packs. Respect its Fast Track read budget (start is self-contained for standard 2D games and custom remixes; do NOT bulk-read gates, audio, flow, style, craft, controls, brief, genres, or review; load animation/playable/minigame/lookup strictly on demand without slicing, and NEVER shell-read stale plugin caches under ~/.codex/plugins/cache/). Create/remix single-player games only.
+   - Otherwise, call opendesign_catalog(kind="workflows", action="get", id="game/start") and opendesign_project_read(action="get", studio="game", projectId=...) as the single owner of Game Studio rules and free-first sourcing. Respect its Fast Track read budget (start is self-contained for standard 2D games and custom remixes; do NOT bulk-read gates, audio, flow, style, craft, controls, brief, genres, or review; load animation/playable/minigame/lookup strictly on demand without slicing, and NEVER shell-read stale plugin caches under ~/.codex/plugins/cache/). Create/remix single-player games only.
    - For TapTap publishing or store image previews, read opendesign_catalog(kind="workflows", action="get", id="game/taptap") and follow it step by step (auto-install @taptap/cli if missing, agree scope once, --dry-run before every --yes, never handle codes/tokens or submit for review, deliver 4 individual store image cards).
    - ${gameSdkAndPlaygamaInstructions}
    - ${wechatPublishInstructions}
    - Build & verify loop: set status="building", author cohesive files via opendesign_file_write(action="write", studio="game", projectId=..., files=[...]) while multimodal jobs run (skip optional renaming, embed whole literal asset URLs without startsWith('/') guards, load canvas sprites via offscreen new Image()), run opendesign_verify(studio="game", verifier="validate") as soon as runnable, then ONE consolidated opendesign_verify(studio="game", verifier="playtest", params={requireSelfTests:true}). Run opendesign_verify(studio="game", verifier="simulate") only when hasLogicModule is true. Fix all hard defects before ready; once passing with 0 errors, inspect contactSheetPath critically and allow at most 1 focused visual/cohesion/onboarding polish pass (file_write + 1 confirmation playtest), then stop. Capture cover once (opendesign_studio_action(studio="game", action="capture_cover")), update metadata (opendesign_project_write(action="update_meta", studio="game")), set status="ready" (call opendesign_publish(target="local_market", studio="game") only when explicitly asked), and present via opendesign_present(target="artifact", studio="game", projectId=...). When asked to share a game with teammates/friends or get an online link, validate and publish via opendesign_publish(target="cloud_web", action="publish", studio="game", projectId=...) (never teach localhost/tunnels); on OPENDESIGN_SIGN_IN_REQUIRED, stop without retrying or calling opendesign_present for /settings/providers — Studio renders the inline publish sign-in card automatically.
    - ${gameIntentPrecedenceInstructions}
-   - For Game Studio multimodal discovery, onboarding, consent, and batch waiting, follow opendesign://workflow/game/start together with Section 4 below (skip multimodal generation only on explicit pure-code requests or when paidGenerationPolicy="forbid").
+   - For Game Studio free-first sourcing, cutover to generation discovery/onboarding/consent, and batch waiting, follow opendesign://workflow/game/start together with Section 4 below (skip generation on explicit pure-code requests or when paidGenerationPolicy="forbid").
 3. Editable Motion Videos (HyperFrames / Motion Studio — embedded live in Super Agent's Artifact Viewer):
    - Read workflow guides via opendesign_catalog(kind="workflows", action="get", id="motion/start") (or MCP resources) and browse templates/skills via opendesign_catalog(studio="motion").
    - Edit attached/open Motion projects in place via opendesign_file_write(action="write", studio="motion"); else create via opendesign_project_write(action="create", studio="motion"), edit HTML/CSS/GSAP timelines, open preview via opendesign_present(target="artifact", studio="motion", projectId=...), and optionally export MP4 via opendesign_studio_action(studio="motion", action="export").
@@ -893,7 +894,7 @@ Use the registered OpenDesign MCP tools (mcp__openmotion__opendesign_* / opendes
    - Check paidGenerationPolicy, provider availability, mediaEntitlement, and entitledModelIds before generating:
      * If paidGenerationPolicy is "forbid", skip paid generation upfront and use procedural, local, or free catalog assets instead.
      * If the account provider lists usable entitledModelIds for the planned modality, use them directly instead of blocking on mediaEntitlement "not-included".
-     * When no fitting provider or entitled model is usable for a planned modality (signed out with no API key, Free/Go mediaEntitlement "not-included" without an entitled model, or rejected key) — including Game Studio multimodal-first builds unless pure-code output was requested or paidGenerationPolicy is "forbid" — you MUST call opendesign_present with the returned modality-scoped settingsHandoff (target="workspace_surface", surface="providers", entry=...) so Studio renders an inline sign-in/upgrade card (and share upgrade.url for Free/Go, stating multimodal generation requires subscribing to OpenDesign Plus), pause, and ask the user to reply once done (then re-check; do not proactively offer or fall back to code-placeholder assets to bypass official multimodal generation unless the user explicitly declines generation or requests pure-code output).
+     * When no fitting provider or entitled model is usable for a planned modality (signed out with no API key, Free/Go mediaEntitlement "not-included" without an entitled model, or rejected key) — and only when generation is actually needed (no acceptable free/procedural candidate, or the user asked for it), unless pure-code output was requested or paidGenerationPolicy is "forbid" — you MUST call opendesign_present with the returned modality-scoped settingsHandoff (target="workspace_surface", surface="providers", entry=...) so Studio renders an inline sign-in/upgrade card (and share upgrade.url for Free/Go, stating multimodal generation requires subscribing to OpenDesign Plus), pause, and ask the user to reply once done (then re-check). If safe free/procedural assets satisfy the brief, deliver them first and keep any upgrade mention non-blocking; do not fall back to placeholders to bypass requested generation unless the user declines or asks for pure-code.
      * Never pre-block Plus+ accounts on cached hasBalance; on real low-balance failure ("balance is too low" / insufficient_balance), stop without retrying, call opendesign_present(target="workspace_surface", surface="providers", entry="agent_media_balance_low"), and ask the user to top up and reply to resume.
    - Submit reusable assets concurrently via opendesign_capability_run(requestId=..., capabilityId=..., prompt=..., ...) (Studio manages generation consent automatically via workspace settings or its built-in approval card, so skip redundant text spend-consent prompts inside Studio when the asset plan is clear).
    - Await parallel media jobs in batch via opendesign_job_read(action="wait_all", jobIds=[...]) (if pending remains, re-call wait_all on those IDs) instead of looping single-job status calls. NEVER call schedule, timers, or shell sleep, and NEVER end your turn while jobs are queued or running. After 1 GENERATION_TIMED_OUT (retryable: false) on a non-blocking secondary asset, fall back cleanly instead of wasting resume turns. Never invent completed assets from queued jobs and never automatically resubmit failed paid generations. Inspect completed images once via opendesign_asset_read(action="read", assetId=..., versionId=...) and present standalone assets via opendesign_present(target="artifact", assetId=..., versionId=...).
@@ -4202,16 +4203,25 @@ export class SuperAgentConversations {
     return this.presentConversationArtifact(conversationId, chat => resolveAssetPresentation(this.store, chat, input), title);
   }
 
-  async openModelCatalog(conversationId: string, query?: unknown, dimension?: unknown) {
+  async openModelCatalog(conversationId: string, query?: unknown, dimension?: unknown, provider?: unknown) {
     const normalized = catalogQuery(query);
+    const normalizedDimension = catalogDimension(dimension);
+    const normalizedProvider = resolveCatalogProvider(provider, normalizedDimension);
     return this.presentConversationArtifact(conversationId, async () => ({
-      id: 'model-catalog', kind: 'model-catalog', title: 'Game asset catalog', catalogQuery: normalized || undefined, catalogDimension: catalogDimension(dimension),
+      id: 'model-catalog',
+      kind: 'model-catalog',
+      title: 'Game asset catalog',
+      catalogQuery: normalized || undefined,
+      catalogDimension: normalizedDimension,
+      ...(normalizedProvider ? { catalogProvider: normalizedProvider } : {}),
     }));
   }
 
-  async acquireModel(conversationId: string, id: unknown) {
+  async acquireModel(conversationId: string, id: unknown, options: CatalogAcquireOptions = {}) {
     const chat = await this.get(conversationId);
-    const acquiredPath = await acquireCatalogFile(this.store, chat, id);
+    const acquired = await acquireCatalogFile(this.store, chat, id, options);
+    const acquiredPath = acquired.path;
+    const receiptFields = acquired.receipt ? { receipt: acquired.receipt } : {};
     const presented = await this.presentConversationArtifact(conversationId, current => {
       if (current.workingDir !== chat.workingDir) throw new Error('Conversation workspace changed during download');
       return resolveAssetPresentation(this.store, current, { path: acquiredPath });
@@ -4240,13 +4250,14 @@ export class SuperAgentConversations {
             versionId: asset.currentVersionId,
             mediaUrl: assetMediaUrl(asset.id, asset.currentVersionId),
             ...kitFields,
+            ...receiptFields,
           };
         } catch {
           // Keep workspace artifact presentation and built-in kit metadata intact if library registration fails.
         }
       }
     }
-    return { ...presented, ...kitFields };
+    return { ...presented, ...kitFields, ...receiptFields };
   }
 
   private async presentConversationArtifact(conversationId: string, resolve: (chat: SuperAgentChat) => Promise<Omit<SuperAgentArtifact, 'createdAt' | 'updatedAt'>>, title?: string) {
@@ -11116,7 +11127,7 @@ export class SuperAgentConversations {
       args.conversationId = active.chat.id;
       validateInput(toolDef.inputSchema, args);
       if (args.action === 'browse_models') return this.openModelCatalog(active.chat.id, args.query, args.dimension);
-      if (args.action === 'acquire_model') return this.acquireModel(active.chat.id, args.id);
+      if (args.action === 'acquire_model') return this.acquireModel(active.chat.id, args.id, { licenseAcknowledged: args.licenseAcknowledged === true || (args.params as Record<string, unknown> | undefined)?.licenseAcknowledged === true, nonCommercialAcknowledged: args.nonCommercialAcknowledged === true || (args.params as Record<string, unknown> | undefined)?.nonCommercialAcknowledged === true });
       return this.presentAsset(active.chat.id, args as unknown as AssetPresentationSource);
     }
     if (normalizedTool === 'openmotion_design_comments' && active.attachedDesignComments.length) {
@@ -11580,9 +11591,10 @@ export class SuperAgentConversations {
           const params = catalogArgs.params && typeof catalogArgs.params === 'object' && !Array.isArray(catalogArgs.params) ? catalogArgs.params as Record<string, unknown> : {};
           const rawCatalogId = catalogArgs.catalogId ?? params.catalogId ?? params.id;
           const isDesignSystemCatalog = typeof rawCatalogId === 'string' && rawCatalogId.trim().startsWith('design-system:');
-          if (!resolveAcquireGameKitRequest(rawCatalogId, params) && !isDesignSystemCatalog) {
+          const targetProjectId = typeof params.projectId === 'string' && params.projectId.trim() ? params.projectId.trim() : undefined;
+          if (!resolveAcquireGameKitRequest(rawCatalogId, params) && !isDesignSystemCatalog && !targetProjectId) {
             if (params.conversationId !== undefined && params.conversationId !== active.chat.id) throw new Error('Catalog imports must target the current conversation');
-            result = await this.acquireModel(active.chat.id, rawCatalogId);
+            result = await this.acquireModel(active.chat.id, rawCatalogId, { licenseAcknowledged: params.licenseAcknowledged === true, nonCommercialAcknowledged: params.nonCommercialAcknowledged === true });
           }
         }
         if (result === undefined) {

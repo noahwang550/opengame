@@ -24,6 +24,7 @@ import { set3dSpendBudgetStore } from '../../shared/spend-3d-budget.ts';
 import { RedisSpend3dBudgetStore } from '../services/spend-3d-budget-store.ts';
 import { pickGameTrials } from '../../gateway/game-trial-feed.ts';
 import { CatalogUnavailableError, configureModelCatalogCursorSecret, readBuiltInKitPreview, searchModels } from '../../gateway/model-catalog-search.ts';
+import { FreeResourceCursorError, getFreeResource, queryFreeResources } from '../../shared/free-resources/query.ts';
 import { isGameTrialRequest } from '../../shared/game-trial-request.ts';
 import { ToolInputError } from '../../shared/tool-input-error.ts';
 import { projectSourceReadUrl } from '../../shared/project-source-url.ts';
@@ -6067,13 +6068,13 @@ export function createApiApp(deps: CreateApiAppDeps): {
         return c.json({ error: 'Too many concurrent catalog searches from this client' }, 429);
       }
       inFlightCatalogSearches.set(clientIp, activeForClient + 1);
-      const { q, dimension, cursor, locale } = c.req.query();
+      const { q, dimension, cursor, locale, provider } = c.req.query();
       c.header('Cache-Control', 'no-store');
       try {
-        return c.json(await searchModels(q, dimension, cursor, locale, { cursorSecret: catalogCursorSecret }));
+        return c.json(await searchModels(q, dimension, cursor, locale, { cursorSecret: catalogCursorSecret, provider }));
       } catch (error) {
-        if (error instanceof ToolInputError) return c.json({ error: error.message }, 400);
-        if (error instanceof CatalogUnavailableError) return c.json({ error: error.message }, 503);
+        if (error instanceof ToolInputError) return c.json({ error: error.message, code: error.code, invalid_field: error.invalid_field, validation_rule: error.validation_rule }, 400);
+        if (error instanceof CatalogUnavailableError) return c.json({ error: error.message, code: 'CATALOG_UNAVAILABLE', unavailableProviders: error.unavailableProviders }, 503);
         throw error;
       } finally {
         const remaining = (inFlightCatalogSearches.get(clientIp) ?? 1) - 1;
@@ -6094,6 +6095,33 @@ export function createApiApp(deps: CreateApiAppDeps): {
     app.post(`${prefix}/model-catalog/import`, authMiddleware, requireScope('projects:write'), requireScope('assets:write'), writeBridgeArtifact);
     app.post(`${prefix}/model-catalog/open`, authMiddleware, requireScope('projects:write'), writeBridgeArtifact);
     app.post(`${prefix}/model-catalog/acquire`, authMiddleware, requireScope('projects:write'), requireScope('assets:write'), writeBridgeArtifact);
+    app.get(`${prefix}/free-resources`, c => {
+      const { q, query, locale, role, license, media, cursor, limit } = c.req.query();
+      c.header('Cache-Control', 'public, max-age=300');
+      try {
+        const page = queryFreeResources({
+          query: q ?? query ?? '',
+          locale,
+          role,
+          license,
+          media,
+          cursor,
+          limit: limit === undefined ? undefined : Number(limit),
+        });
+        c.header('ETag', `"${page.catalogVersion}"`);
+        return c.json(page);
+      } catch (error) {
+        if (error instanceof FreeResourceCursorError) return c.json({ error: { code: error.code, message: error.message } }, 409);
+        throw error;
+      }
+    });
+    app.get(`${prefix}/free-resources/:id`, c => {
+      const detail = getFreeResource(c.req.param('id'), { locale: c.req.query('locale') });
+      if (!detail) return c.json({ error: { code: 'NOT_FOUND', message: 'Free resource not found' } }, 404);
+      c.header('Cache-Control', 'public, max-age=300');
+      c.header('ETag', `"${detail.catalogVersion}"`);
+      return c.json(detail);
+    });
   }
 
   // -------------------------------------------------------------------------

@@ -57,3 +57,9 @@
 .om-model-credit, .om-model-grid small { color: var(--motion-muted); font-size: var(--motion-text-sm); }
 .om-model-credit a { color: var(--motion-text); text-decoration: underline; text-underline-offset: 0.15em; }
 .om-model-credit svg { display: inline; vertical-align: middle; }
+.om-model-provider-row { display: flex; flex-wrap: wrap; gap: var(--motion-space-8); }
+.om-model-provider-chip { display: inline-flex; align-items: center; gap: var(--motion-space-4); min-height: var(--motion-control-sm); padding-inline: var(--motion-space-10); border-radius: var(--motion-radius-full); background: var(--motion-inset); color: var(--motion-strong); font-size: var(--motion-text-sm); }
+.om-model-guide-popup { max-width: min(520px, calc(100vw - 32px)); }
+.om-model-guide-body { display: grid; gap: var(--motion-space-12); padding: var(--motion-space-16); }
+.om-model-guide-body p { margin: 0; color: var(--motion-text); font-size: var(--motion-text-sm); line-height: 1.5; }
+.om-model-guide-link { display: inline-flex; align-items: center; gap: var(--motion-space-4); justify-self: start; color: var(--motion-text); font-size: var(--motion-text-sm); text-decoration: underline; text-underline-offset: 0.15em; }

@@ -1,0 +1,3188 @@
+{
+  "schemaVersion": 2,
+  "catalogVersion": "ce0aae99828e04c4",
+  "resources": [
+    {
+      "id": "kenney",
+      "revision": 2,
+      "title": {
+        "en": "Kenney",
+        "zh-CN": "Kenney"
+      },
+      "summary": {
+        "en": "Broad CC0 library for 2D, 3D, UI, icons, props, pixel art, textures, and game audio.",
+        "zh-CN": "覆盖 2D、3D、UI、图标、道具、像素画、贴图与游戏音频的 CC0 素材库。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://kenney.nl",
+        "nativeCatalogs": [
+          {
+            "dimension": "2d",
+            "provider": "kenney",
+            "seedQuery": "platformer pack"
+          }
+        ]
+      },
+      "license": {
+        "scope": "site_wide",
+        "components": [
+          {
+            "id": "assets",
+            "subject": "assets",
+            "license": "CC0",
+            "spdx": "CC0-1.0",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://kenney.nl"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "0",
+        "1"
+      ],
+      "searchTerms": {
+        "en": [
+          "2d",
+          "3d",
+          "ui",
+          "icons",
+          "props",
+          "pixel art",
+          "textures",
+          "audio",
+          "cc0",
+          "starter"
+        ],
+        "zh-CN": [
+          "二维",
+          "三维",
+          "界面",
+          "图标",
+          "道具",
+          "像素",
+          "贴图",
+          "音频",
+          "免费商用"
+        ]
+      }
+    },
+    {
+      "id": "polyfork",
+      "revision": 2,
+      "title": {
+        "en": "Polyfork",
+        "zh-CN": "Polyfork"
+      },
+      "summary": {
+        "en": "Low-poly, AI-native 3D assets with resizing and recoloring for glTF, Three.js, Godot, Unity, WebXR, and Blender workflows.",
+        "zh-CN": "可调整尺寸与颜色的低多边形 AI 原生 3D 素材，适合 glTF、Three.js、Godot、Unity、WebXR 与 Blender。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://polyfork.dev",
+        "nativeCatalogs": [
+          {
+            "dimension": "3d",
+            "provider": "polyfork",
+            "seedQuery": "chair"
+          }
+        ]
+      },
+      "license": {
+        "scope": "per_item",
+        "components": [
+          {
+            "id": "models",
+            "subject": "models",
+            "license": "Free models; verify each asset license",
+            "commercial": "per_item",
+            "attribution": "per_item",
+            "evidenceUrl": "https://polyfork.dev"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "1"
+      ],
+      "searchTerms": {
+        "en": [
+          "3d",
+          "low poly",
+          "glb",
+          "gltf",
+          "characters",
+          "props",
+          "resizable"
+        ],
+        "zh-CN": [
+          "三维",
+          "低模",
+          "角色",
+          "道具",
+          "模型"
+        ]
+      }
+    },
+    {
+      "id": "quaternius",
+      "revision": 1,
+      "title": {
+        "en": "Quaternius",
+        "zh-CN": "Quaternius"
+      },
+      "summary": {
+        "en": "Beginner-friendly low-poly characters, animals, buildings, weapons, plants, and animated character packs.",
+        "zh-CN": "适合新手的低多边形人物、动物、建筑、武器、植物与带动画角色包。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://quaternius.com"
+      },
+      "license": {
+        "scope": "per_item",
+        "components": [
+          {
+            "id": "packs",
+            "subject": "asset_packs",
+            "license": "Free packs; verify each pack license",
+            "commercial": "per_item",
+            "attribution": "per_item",
+            "evidenceUrl": "https://quaternius.com"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "1"
+      ],
+      "searchTerms": {
+        "en": [
+          "3d",
+          "low poly",
+          "characters",
+          "animals",
+          "buildings",
+          "weapons",
+          "plants",
+          "animation"
+        ],
+        "zh-CN": [
+          "三维",
+          "低模",
+          "人物",
+          "动物",
+          "建筑",
+          "植物",
+          "动画"
+        ]
+      }
+    },
+    {
+      "id": "poly-pizza",
+      "revision": 1,
+      "title": {
+        "en": "Poly Pizza",
+        "zh-CN": "Poly Pizza"
+      },
+      "summary": {
+        "en": "Low-poly household objects, food, vehicles, plants, and buildings for games and interactive pages.",
+        "zh-CN": "适合游戏和交互页面的低多边形日用品、食物、交通工具、植物与建筑。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://poly.pizza"
+      },
+      "license": {
+        "scope": "per_item",
+        "components": [
+          {
+            "id": "models",
+            "subject": "models",
+            "license": "Free models; verify each model license",
+            "commercial": "per_item",
+            "attribution": "per_item",
+            "evidenceUrl": "https://poly.pizza"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "1"
+      ],
+      "searchTerms": {
+        "en": [
+          "3d",
+          "low poly",
+          "props",
+          "food",
+          "vehicles",
+          "plants",
+          "buildings"
+        ],
+        "zh-CN": [
+          "三维",
+          "低模",
+          "道具",
+          "食物",
+          "车辆",
+          "植物",
+          "建筑"
+        ]
+      }
+    },
+    {
+      "id": "poly-haven",
+      "revision": 2,
+      "title": {
+        "en": "Poly Haven",
+        "zh-CN": "Poly Haven"
+      },
+      "summary": {
+        "en": "CC0 realistic 3D models, PBR materials, and HDRIs; optimize files before web delivery.",
+        "zh-CN": "CC0 写实 3D 模型、PBR 材质与 HDRI；用于网页前应优化体积。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://polyhaven.com",
+        "nativeCatalogs": [
+          {
+            "dimension": "3d",
+            "provider": "polyhaven",
+            "seedQuery": "chair"
+          },
+          {
+            "dimension": "texture",
+            "provider": "polyhaven",
+            "seedQuery": "brick"
+          }
+        ]
+      },
+      "license": {
+        "scope": "site_wide",
+        "components": [
+          {
+            "id": "assets",
+            "subject": "models_textures_hdris",
+            "license": "CC0",
+            "spdx": "CC0-1.0",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://polyhaven.com"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "0",
+        "1"
+      ],
+      "searchTerms": {
+        "en": [
+          "3d",
+          "textures",
+          "pbr",
+          "hdri",
+          "realistic",
+          "cc0",
+          "materials"
+        ],
+        "zh-CN": [
+          "三维",
+          "贴图",
+          "材质",
+          "写实",
+          "环境光",
+          "免费商用"
+        ]
+      }
+    },
+    {
+      "id": "ambientcg",
+      "revision": 2,
+      "title": {
+        "en": "ambientCG",
+        "zh-CN": "ambientCG"
+      },
+      "summary": {
+        "en": "CC0 PBR surfaces, HDRIs, 3D assets, and Substance materials for wood, stone, metal, ground, and fabric.",
+        "zh-CN": "CC0 PBR 表面、HDRI、3D 资源与 Substance 材质，覆盖木、石、金属、地面和布料。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://ambientcg.com",
+        "nativeCatalogs": [
+          {
+            "dimension": "texture",
+            "provider": "ambientcg",
+            "seedQuery": "brick"
+          }
+        ]
+      },
+      "license": {
+        "scope": "site_wide",
+        "components": [
+          {
+            "id": "assets",
+            "subject": "textures_hdris_models",
+            "license": "CC0",
+            "spdx": "CC0-1.0",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://ambientcg.com"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "0",
+        "1"
+      ],
+      "searchTerms": {
+        "en": [
+          "textures",
+          "pbr",
+          "hdri",
+          "materials",
+          "wood",
+          "stone",
+          "metal",
+          "fabric",
+          "cc0"
+        ],
+        "zh-CN": [
+          "贴图",
+          "材质",
+          "木纹",
+          "石墙",
+          "金属",
+          "布料",
+          "免费商用"
+        ]
+      }
+    },
+    {
+      "id": "itch-io-free-assets",
+      "revision": 2,
+      "title": {
+        "en": "itch.io Free Game Assets",
+        "zh-CN": "itch.io 免费游戏素材"
+      },
+      "summary": {
+        "en": "Independent-creator marketplace for pixel characters, maps, buildings, animation, UI, sprites, audio, music, and fonts.",
+        "zh-CN": "独立创作者素材市场，包含像素角色、地图、建筑、动画、UI、精灵、音效、音乐和字体。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "account_required",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://itch.io/game-assets/free",
+        "nativeCatalogs": [
+          {
+            "dimension": "2d",
+            "provider": "itchio",
+            "seedQuery": "pixel platformer"
+          }
+        ]
+      },
+      "license": {
+        "scope": "per_item",
+        "components": [
+          {
+            "id": "listings",
+            "subject": "asset_listings",
+            "license": "Per-listing license",
+            "commercial": "per_item",
+            "attribution": "per_item",
+            "evidenceUrl": "https://itch.io/game-assets/free"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "0",
+        "1"
+      ],
+      "searchTerms": {
+        "en": [
+          "2d",
+          "sprites",
+          "tilesets",
+          "pixel",
+          "ui",
+          "audio",
+          "music",
+          "fonts",
+          "animation"
+        ],
+        "zh-CN": [
+          "二维",
+          "精灵",
+          "瓦片",
+          "像素",
+          "界面",
+          "音频",
+          "音乐",
+          "字体",
+          "动画"
+        ]
+      }
+    },
+    {
+      "id": "opengameart",
+      "revision": 2,
+      "title": {
+        "en": "OpenGameArt",
+        "zh-CN": "OpenGameArt"
+      },
+      "summary": {
+        "en": "Long-running free asset archive with 2D and 3D art plus a strong collection of game music and sound effects.",
+        "zh-CN": "老牌免费素材归档站，包含 2D/3D 美术以及大量游戏音乐和音效。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://opengameart.org",
+        "nativeCatalogs": [
+          {
+            "dimension": "2d",
+            "provider": "opengameart",
+            "seedQuery": "platformer tileset"
+          },
+          {
+            "dimension": "3d",
+            "provider": "opengameart",
+            "seedQuery": "low poly prop"
+          }
+        ]
+      },
+      "license": {
+        "scope": "per_item",
+        "components": [
+          {
+            "id": "assets",
+            "subject": "art_music_sfx",
+            "license": "Per-asset license",
+            "commercial": "per_item",
+            "attribution": "per_item",
+            "evidenceUrl": "https://opengameart.org"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "0",
+        "1",
+        "2"
+      ],
+      "searchTerms": {
+        "en": [
+          "2d",
+          "3d",
+          "sprites",
+          "audio",
+          "music",
+          "sfx",
+          "bgm"
+        ],
+        "zh-CN": [
+          "二维",
+          "三维",
+          "精灵",
+          "音乐",
+          "音效",
+          "背景音乐"
+        ]
+      }
+    },
+    {
+      "id": "mixamo",
+      "revision": 1,
+      "title": {
+        "en": "Mixamo",
+        "zh-CN": "Mixamo"
+      },
+      "summary": {
+        "en": "Adobe character animation library with automatic rigging and ready-made locomotion, jump, and combat clips.",
+        "zh-CN": "Adobe 角色动画平台，提供自动骨骼绑定以及行走、奔跑、跳跃和攻击动作。"
+      },
+      "roles": [
+        "asset_source",
+        "authoring_tool"
+      ],
+      "form": "website",
+      "availability": "account_required",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://www.mixamo.com"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "animations",
+            "subject": "animations_and_outputs",
+            "license": "Adobe account and Mixamo terms",
+            "commercial": "conditional",
+            "attribution": "none",
+            "evidenceUrl": "https://www.mixamo.com",
+            "notes": "An Adobe account is required; review current Mixamo output terms before publishing.",
+            "notesZh": "需要 Adobe 账号；发布前核对现行 Mixamo 输出条款。"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "0",
+        "2"
+      ],
+      "searchTerms": {
+        "en": [
+          "animation",
+          "rigging",
+          "characters",
+          "locomotion",
+          "combat",
+          "3d"
+        ],
+        "zh-CN": [
+          "动作",
+          "动画",
+          "骨骼",
+          "角色",
+          "跑跳",
+          "战斗"
+        ]
+      }
+    },
+    {
+      "id": "freemocap",
+      "revision": 1,
+      "title": {
+        "en": "FreeMoCap",
+        "zh-CN": "FreeMoCap"
+      },
+      "summary": {
+        "en": "Open-source markerless motion capture that extracts motion data from ordinary camera video for custom actions.",
+        "zh-CN": "开源无标记动作捕捉工具，可用普通摄像头视频提取自定义动作数据。"
+      },
+      "roles": [
+        "authoring_tool"
+      ],
+      "form": "desktop_app",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://freemocap.org",
+        "documentationUrl": "https://github.com/freemocap/freemocap"
+      },
+      "license": {
+        "scope": "mixed",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software",
+            "license": "AGPL-3.0",
+            "spdx": "AGPL-3.0-only",
+            "commercial": "conditional",
+            "attribution": "required",
+            "evidenceUrl": "https://github.com/freemocap/freemocap"
+          },
+          {
+            "id": "motion-data",
+            "subject": "generated_motion_data",
+            "license": "Verify generated-data terms",
+            "commercial": "conditional",
+            "attribution": "unknown",
+            "evidenceUrl": "https://freemocap.org"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "0",
+        "2"
+      ],
+      "searchTerms": {
+        "en": [
+          "animation",
+          "motion capture",
+          "camera",
+          "open source",
+          "3d"
+        ],
+        "zh-CN": [
+          "动作捕捉",
+          "摄像头",
+          "开源",
+          "三维",
+          "动画"
+        ]
+      }
+    },
+    {
+      "id": "freesound",
+      "revision": 1,
+      "title": {
+        "en": "Freesound",
+        "zh-CN": "Freesound"
+      },
+      "summary": {
+        "en": "Collaborative sound library for footsteps, impacts, ambience, UI, and environmental recordings.",
+        "zh-CN": "协作式声音素材库，包含脚步、碰撞、环境音、界面音效以及自然环境录音。"
+      },
+      "roles": [
+        "asset_source"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://freesound.org"
+      },
+      "license": {
+        "scope": "per_item",
+        "components": [
+          {
+            "id": "sounds",
+            "subject": "sound_recordings",
+            "license": "Per-sound license",
+            "commercial": "per_item",
+            "attribution": "per_item",
+            "evidenceUrl": "https://freesound.org"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "0",
+        "2",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "audio",
+          "sfx",
+          "ambience",
+          "footsteps",
+          "impacts",
+          "sound library"
+        ],
+        "zh-CN": [
+          "音频",
+          "声音",
+          "音效",
+          "环境音",
+          "脚步",
+          "碰撞"
+        ]
+      }
+    },
+    {
+      "id": "jsfxr",
+      "revision": 1,
+      "title": {
+        "en": "jsfxr",
+        "zh-CN": "jsfxr"
+      },
+      "summary": {
+        "en": "Browser retro game sound generator for jumps, coins, upgrades, explosions, and other lightweight effects.",
+        "zh-CN": "浏览器内的复古游戏音效生成器，可快速生成跳跃、金币、升级、爆炸等轻量音效。"
+      },
+      "roles": [
+        "asset_source",
+        "authoring_tool"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://sfxr.me",
+        "documentationUrl": "https://github.com/chr15m/jsfxr"
+      },
+      "license": {
+        "scope": "site_wide",
+        "components": [
+          {
+            "id": "generator",
+            "subject": "generator_software",
+            "license": "Unlicense",
+            "spdx": "Unlicense",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/chr15m/jsfxr"
+          },
+          {
+            "id": "outputs",
+            "subject": "generated_sounds",
+            "license": "Generated output is yours",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://sfxr.me"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "0",
+        "2",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "audio",
+          "sfx",
+          "generator",
+          "retro",
+          "arcade",
+          "jump",
+          "coin",
+          "explosion"
+        ],
+        "zh-CN": [
+          "音效",
+          "生成器",
+          "复古",
+          "街机",
+          "跳跃",
+          "金币",
+          "爆炸"
+        ]
+      }
+    },
+    {
+      "id": "libresprite",
+      "revision": 1,
+      "title": {
+        "en": "LibreSprite",
+        "zh-CN": "LibreSprite"
+      },
+      "summary": {
+        "en": "Free GPL-2.0 pixel-art and frame-animation editor with onion skin, timelines, sprite sheets, and JSON export.",
+        "zh-CN": "免费 GPL-2.0 像素画与逐帧动画编辑器，支持洋葱皮、时间轴、精灵表和 JSON 导出。"
+      },
+      "roles": [
+        "authoring_tool"
+      ],
+      "form": "desktop_app",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://libresprite.dev"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software",
+            "license": "GPL-2.0",
+            "spdx": "GPL-2.0-only",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://libresprite.dev"
+          },
+          {
+            "id": "outputs",
+            "subject": "created_artwork",
+            "license": "Creator-owned output",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://libresprite.dev"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "3"
+      ],
+      "searchTerms": {
+        "en": [
+          "tool",
+          "pixel art",
+          "animation",
+          "sprite sheet",
+          "open source",
+          "desktop"
+        ],
+        "zh-CN": [
+          "工具",
+          "像素画",
+          "动画",
+          "精灵表",
+          "开源",
+          "桌面"
+        ]
+      }
+    },
+    {
+      "id": "pixelorama",
+      "revision": 1,
+      "title": {
+        "en": "Pixelorama",
+        "zh-CN": "Pixelorama"
+      },
+      "summary": {
+        "en": "MIT pixel editor with animation, tile maps, effects, browser use, and Aseprite file support.",
+        "zh-CN": "MIT 开源像素编辑器，支持动画、瓦片地图、特效、浏览器使用和 Aseprite 文件。"
+      },
+      "roles": [
+        "authoring_tool"
+      ],
+      "form": "desktop_app",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://www.orama-interactive.com/pixelorama"
+      },
+      "license": {
+        "scope": "site_wide",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software_and_outputs",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://www.orama-interactive.com/pixelorama"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "3"
+      ],
+      "searchTerms": {
+        "en": [
+          "tool",
+          "pixel art",
+          "animation",
+          "tile map",
+          "browser",
+          "open source"
+        ],
+        "zh-CN": [
+          "工具",
+          "像素画",
+          "动画",
+          "瓦片地图",
+          "浏览器",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "piskel",
+      "revision": 1,
+      "title": {
+        "en": "Piskel",
+        "zh-CN": "Piskel"
+      },
+      "summary": {
+        "en": "Apache-2.0 browser pixel editor with live preview and GIF, PNG sprite-sheet, and PixiJS JSON export.",
+        "zh-CN": "Apache-2.0 浏览器像素编辑器，支持实时预览并导出 GIF、PNG 精灵表与 PixiJS JSON。"
+      },
+      "roles": [
+        "authoring_tool"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://www.piskelapp.com"
+      },
+      "license": {
+        "scope": "site_wide",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software_and_outputs",
+            "license": "Apache-2.0",
+            "spdx": "Apache-2.0",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://www.piskelapp.com"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "3"
+      ],
+      "searchTerms": {
+        "en": [
+          "tool",
+          "pixel art",
+          "browser",
+          "sprite sheet",
+          "gif",
+          "pixijs",
+          "open source"
+        ],
+        "zh-CN": [
+          "工具",
+          "像素画",
+          "浏览器",
+          "精灵表",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "aseprite",
+      "revision": 1,
+      "title": {
+        "en": "Aseprite",
+        "zh-CN": "Aseprite"
+      },
+      "summary": {
+        "en": "Industry-standard pixel-art and animation editor; source is available but the official build is paid.",
+        "zh-CN": "行业常用像素画与动画编辑器；源码可见，但官方成品需要付费。"
+      },
+      "roles": [
+        "authoring_tool"
+      ],
+      "form": "desktop_app",
+      "availability": "paid",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://www.aseprite.org"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software",
+            "license": "Paid Aseprite license",
+            "commercial": "conditional",
+            "attribution": "none",
+            "evidenceUrl": "https://www.aseprite.org"
+          },
+          {
+            "id": "outputs",
+            "subject": "created_artwork",
+            "license": "Creator-owned output",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://www.aseprite.org"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "3",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "tool",
+          "pixel art",
+          "animation",
+          "sprite sheet",
+          "paid"
+        ],
+        "zh-CN": [
+          "工具",
+          "像素画",
+          "动画",
+          "精灵表",
+          "付费"
+        ]
+      }
+    },
+    {
+      "id": "krita",
+      "revision": 1,
+      "title": {
+        "en": "Krita",
+        "zh-CN": "Krita"
+      },
+      "summary": {
+        "en": "Free GPL-3.0 painting application with frame-by-frame pixel and hand-drawn animation support.",
+        "zh-CN": "免费 GPL-3.0 绘画软件，支持逐帧像素动画与手绘动画。"
+      },
+      "roles": [
+        "authoring_tool"
+      ],
+      "form": "desktop_app",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://krita.org"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software",
+            "license": "GPL-3.0",
+            "spdx": "GPL-3.0-only",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://krita.org"
+          },
+          {
+            "id": "outputs",
+            "subject": "created_artwork",
+            "license": "Creator-owned output",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://krita.org"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "3"
+      ],
+      "searchTerms": {
+        "en": [
+          "tool",
+          "painting",
+          "pixel art",
+          "animation",
+          "open source"
+        ],
+        "zh-CN": [
+          "工具",
+          "绘画",
+          "像素画",
+          "动画",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "gimp",
+      "revision": 1,
+      "title": {
+        "en": "GIMP",
+        "zh-CN": "GIMP"
+      },
+      "summary": {
+        "en": "Free GPL-3.0 multi-platform image editor for pixel art, retouching, and texture cleanup.",
+        "zh-CN": "免费 GPL-3.0 多平台图像编辑器，适合像素画、修图与贴图清理。"
+      },
+      "roles": [
+        "authoring_tool"
+      ],
+      "form": "desktop_app",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://www.gimp.org"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software",
+            "license": "GPL-3.0",
+            "spdx": "GPL-3.0-only",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://www.gimp.org"
+          },
+          {
+            "id": "outputs",
+            "subject": "created_artwork",
+            "license": "Creator-owned output",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://www.gimp.org"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "3"
+      ],
+      "searchTerms": {
+        "en": [
+          "tool",
+          "image editor",
+          "pixel art",
+          "retouching",
+          "open source"
+        ],
+        "zh-CN": [
+          "工具",
+          "图像编辑",
+          "像素画",
+          "修图",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "grafx2",
+      "revision": 1,
+      "title": {
+        "en": "GrafX2",
+        "zh-CN": "GrafX2"
+      },
+      "summary": {
+        "en": "GPL-2.0 retro 256-color pixel editor inspired by Deluxe Paint.",
+        "zh-CN": "受 Deluxe Paint 启发的 GPL-2.0 复古 256 色像素编辑器。"
+      },
+      "roles": [
+        "authoring_tool"
+      ],
+      "form": "desktop_app",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://gitlab.com/GrafX2/grafX2"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software",
+            "license": "GPL-2.0",
+            "spdx": "GPL-2.0-only",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://gitlab.com/GrafX2/grafX2"
+          },
+          {
+            "id": "outputs",
+            "subject": "created_artwork",
+            "license": "Creator-owned output",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://gitlab.com/GrafX2/grafX2"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "3"
+      ],
+      "searchTerms": {
+        "en": [
+          "tool",
+          "pixel art",
+          "retro",
+          "256 color",
+          "open source"
+        ],
+        "zh-CN": [
+          "工具",
+          "像素画",
+          "复古",
+          "256色",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "lospec",
+      "revision": 1,
+      "title": {
+        "en": "Lospec",
+        "zh-CN": "Lospec"
+      },
+      "summary": {
+        "en": "Pixel-art palette library with tutorials, online tools, and community palette challenges.",
+        "zh-CN": "像素调色板素材库，附带教程、在线工具与社区调色活动。"
+      },
+      "roles": [
+        "asset_source",
+        "authoring_tool"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://lospec.com"
+      },
+      "license": {
+        "scope": "mixed",
+        "components": [
+          {
+            "id": "service",
+            "subject": "site_tools",
+            "license": "Free web tools",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://lospec.com"
+          },
+          {
+            "id": "palettes",
+            "subject": "community_palettes",
+            "license": "Verify each palette",
+            "commercial": "per_item",
+            "attribution": "per_item",
+            "evidenceUrl": "https://lospec.com"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "3"
+      ],
+      "searchTerms": {
+        "en": [
+          "tool",
+          "palette",
+          "pixel art",
+          "tutorial",
+          "browser"
+        ],
+        "zh-CN": [
+          "工具",
+          "调色板",
+          "像素画",
+          "教程",
+          "浏览器"
+        ]
+      }
+    },
+    {
+      "id": "pixelfx",
+      "revision": 1,
+      "title": {
+        "en": "pixelfx",
+        "zh-CN": "pixelfx"
+      },
+      "summary": {
+        "en": "244 code-defined pixel effects for fire, explosions, water, ice, lightning, sci-fi, melee, UI, weather, and transitions.",
+        "zh-CN": "244 个代码定义的像素特效，覆盖火焰、爆炸、水、冰、闪电、科幻、近战、UI、天气和转场。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/patch-gg/pixelfx"
+      },
+      "license": {
+        "scope": "mixed",
+        "components": [
+          {
+            "id": "effects",
+            "subject": "code_and_effects",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/patch-gg/pixelfx"
+          },
+          {
+            "id": "font",
+            "subject": "gallery_patch_pixel_font",
+            "license": "Excluded from MIT; verify font terms",
+            "commercial": "conditional",
+            "attribution": "per_item",
+            "evidenceUrl": "https://github.com/patch-gg/pixelfx"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "4.1",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "pixel art",
+          "vfx",
+          "effects",
+          "animation",
+          "sprite sheet",
+          "open source"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "像素",
+          "特效",
+          "动画",
+          "精灵表",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "pixelcore",
+      "revision": 1,
+      "title": {
+        "en": "PixelCore",
+        "zh-CN": "PixelCore"
+      },
+      "summary": {
+        "en": "MIT pixel-art Agent Skill with a zero-dependency WebGL2 lighting engine for palettes, loops, stills, posters, UI, and animated characters.",
+        "zh-CN": "MIT 像素画 Agent Skill，附带零依赖 WebGL2 光照引擎，可制作画面、循环、静帧、海报、UI 和动画角色。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/xikhar/pixelcore"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "code_and_skill",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/xikhar/pixelcore"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "4.1",
+        "5"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "pixel art",
+          "webgl2",
+          "lighting",
+          "animation",
+          "skill",
+          "open source"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "像素画",
+          "光照",
+          "动画",
+          "技能",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "codixel",
+      "revision": 1,
+      "title": {
+        "en": "codixel",
+        "zh-CN": "codixel"
+      },
+      "summary": {
+        "en": "MIT Agent Skill documenting a reference-first pixel-art workflow with dithering, hue shifting, outlines, rim light, and frame review.",
+        "zh-CN": "MIT Agent Skill，总结从参考图出发的像素画工作流，包含抖动、色相偏移、描边、边缘光与逐帧验收。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/mankidev/codixel"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "skill",
+            "subject": "skill_instructions",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/mankidev/codixel"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "4.1"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "pixel art",
+          "skill",
+          "reference",
+          "dithering",
+          "animation"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "像素画",
+          "技能",
+          "参考图",
+          "抖动",
+          "动画"
+        ]
+      }
+    },
+    {
+      "id": "anidoodle",
+      "revision": 1,
+      "title": {
+        "en": "anidoodle",
+        "zh-CN": "anidoodle"
+      },
+      "summary": {
+        "en": "Apache-2.0 code-driven hand-drawn styles including ballpoint, charcoal, cyanotype, embroidery, ink wash, and woodcut.",
+        "zh-CN": "Apache-2.0 代码驱动手绘风格库，包含圆珠笔、炭笔、蓝晒、刺绣、水墨、木刻等。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/alexgreensh/anidoodle"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "code_and_outputs",
+            "license": "Apache-2.0",
+            "spdx": "Apache-2.0",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/alexgreensh/anidoodle"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "4.2"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "hand drawn",
+          "textures",
+          "illustration",
+          "png",
+          "animation"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "手绘",
+          "纹理",
+          "插画",
+          "动画"
+        ]
+      }
+    },
+    {
+      "id": "lemo-animi",
+      "revision": 1,
+      "title": {
+        "en": "lemo-animi",
+        "zh-CN": "lemo-animi"
+      },
+      "summary": {
+        "en": "Eight code-driven stop-motion material styles such as clay, paper craft, tin toys, wool felt, cardboard, puppets, crochet, and cloth.",
+        "zh-CN": "八种代码驱动定格动画材质风格，包括黏土、纸艺、铁皮玩具、羊毛毡、纸板、木偶、钩织和布偶。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/lemomo-ai/lemo-animi"
+      },
+      "license": {
+        "scope": "site_wide",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "style_pack",
+            "license": "CC BY-NC 4.0",
+            "spdx": "CC-BY-NC-4.0",
+            "commercial": "forbidden",
+            "attribution": "required",
+            "evidenceUrl": "https://github.com/lemomo-ai/lemo-animi",
+            "notes": "Commercial use requires separate authorization.",
+            "notesZh": "任何商用均需单独授权。"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "4.2",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "stop motion",
+          "clay",
+          "paper",
+          "puppet",
+          "non commercial"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "定格动画",
+          "黏土",
+          "纸艺",
+          "木偶",
+          "非商用"
+        ]
+      }
+    },
+    {
+      "id": "mg-styles-15",
+      "revision": 1,
+      "title": {
+        "en": "mg-styles-15",
+        "zh-CN": "mg-styles-15"
+      },
+      "summary": {
+        "en": "Fifteen motion-graphics styles with short films, complete prompts, source code, and code-generated music.",
+        "zh-CN": "15 种 MG 动效画风，每种附短片、完整提示词、源码与代码生成的配乐。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/Vincentwei1021/mg-styles-15"
+      },
+      "license": {
+        "scope": "mixed",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "repository_code_and_prompts",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/Vincentwei1021/mg-styles-15"
+          },
+          {
+            "id": "remotion",
+            "subject": "remotion_dependency",
+            "license": "Remotion licensing terms",
+            "commercial": "conditional",
+            "attribution": "per_item",
+            "evidenceUrl": "https://www.remotion.dev/license"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "4.2",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "motion graphics",
+          "video",
+          "prompts",
+          "music",
+          "remotion"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "动效",
+          "视频",
+          "提示词",
+          "配乐"
+        ]
+      }
+    },
+    {
+      "id": "lemo-opuscar",
+      "revision": 1,
+      "title": {
+        "en": "lemo-opuscar",
+        "zh-CN": "lemo-opuscar"
+      },
+      "summary": {
+        "en": "Code-driven film style toolbox with prompts, demo films, director methods, rendering tools, and per-file licensing.",
+        "zh-CN": "代码影片风格工具箱，包含提示词、样片、导演方法、渲染工具，并按文件区分许可。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/lemomo-ai/lemo-opuscar"
+      },
+      "license": {
+        "scope": "mixed",
+        "components": [
+          {
+            "id": "code",
+            "subject": "code",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/lemomo-ai/lemo-opuscar/blob/main/LICENSE"
+          },
+          {
+            "id": "docs",
+            "subject": "markdown_docs_and_prompts",
+            "license": "CC BY-NC 4.0",
+            "spdx": "CC-BY-NC-4.0",
+            "commercial": "forbidden",
+            "attribution": "required",
+            "evidenceUrl": "https://github.com/lemomo-ai/lemo-opuscar/blob/main/LICENSE"
+          },
+          {
+            "id": "demos",
+            "subject": "demo_films_and_stills",
+            "license": "CC BY 4.0 with third-party exclusions",
+            "spdx": "CC-BY-4.0",
+            "commercial": "allowed",
+            "attribution": "required",
+            "evidenceUrl": "https://github.com/lemomo-ai/lemo-opuscar/blob/main/LICENSE"
+          },
+          {
+            "id": "third-party",
+            "subject": "fonts_music_models_and_external_assets",
+            "license": "Individual third-party terms",
+            "commercial": "unknown",
+            "attribution": "unknown",
+            "evidenceUrl": "https://github.com/lemomo-ai/lemo-opuscar/blob/main/LICENSE"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "4.2",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "film",
+          "motion design",
+          "prompts",
+          "rendering",
+          "mixed license"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "影片",
+          "动效",
+          "提示词",
+          "渲染",
+          "混合许可"
+        ]
+      }
+    },
+    {
+      "id": "video-shotcraft",
+      "revision": 1,
+      "title": {
+        "en": "video-shotcraft",
+        "zh-CN": "video-shotcraft"
+      },
+      "summary": {
+        "en": "Apache-2.0 product-promo Skill with 124 shot recipe cards, 150 motion previews, beat sync, sound design, and editable MP4 output.",
+        "zh-CN": "Apache-2.0 产品宣传片 Skill，含 124 张镜头配方卡、150 个动态预览、卡点、声音设计与可编辑 MP4。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/Vincentwei1021/video-shotcraft"
+      },
+      "license": {
+        "scope": "mixed",
+        "components": [
+          {
+            "id": "skill",
+            "subject": "code_and_recipes",
+            "license": "Apache-2.0",
+            "spdx": "Apache-2.0",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/Vincentwei1021/video-shotcraft"
+          },
+          {
+            "id": "remotion",
+            "subject": "remotion_dependency",
+            "license": "Remotion licensing terms",
+            "commercial": "conditional",
+            "attribution": "per_item",
+            "evidenceUrl": "https://www.remotion.dev/license"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "4.2",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "video",
+          "promo",
+          "motion design",
+          "sound design",
+          "remotion"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "视频",
+          "宣传片",
+          "动效",
+          "声音设计"
+        ]
+      }
+    },
+    {
+      "id": "xilo-opus-video",
+      "revision": 1,
+      "title": {
+        "en": "xilo-opus-video",
+        "zh-CN": "xilo-opus-video"
+      },
+      "summary": {
+        "en": "MIT code-to-video workflow that proposes three creative directions and previews before rendering a final film.",
+        "zh-CN": "MIT 代码视频工作流，先给出三个创意方向与预览，再渲染最终成片。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/Kianzzz/xilo-opus-video"
+      },
+      "license": {
+        "scope": "mixed",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "workflow_code",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/Kianzzz/xilo-opus-video"
+          },
+          {
+            "id": "rendering-dependencies",
+            "subject": "rendering_dependencies",
+            "license": "Verify Remotion and other dependency terms",
+            "commercial": "conditional",
+            "attribution": "per_item",
+            "evidenceUrl": "https://github.com/Kianzzz/xilo-opus-video"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "4.2",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "code fx",
+          "video",
+          "motion design",
+          "remotion",
+          "hyperframes"
+        ],
+        "zh-CN": [
+          "代码特效",
+          "视频",
+          "动效",
+          "工作流"
+        ]
+      }
+    },
+    {
+      "id": "ohmygame",
+      "revision": 1,
+      "title": {
+        "en": "OhMyGame",
+        "zh-CN": "OhMyGame"
+      },
+      "summary": {
+        "en": "Apache-2.0 AI game-development workbench with agents, canvas asset management, playtesting, publishing, multiplayer rooms, saves, leaderboards, and engine plugins.",
+        "zh-CN": "Apache-2.0 AI 游戏开发工作台，包含 Agent、画布素材管理、试玩、发布、多人房间、存档、排行榜与引擎插件。"
+      },
+      "roles": [
+        "workbench",
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/WhiteTowerAI/ohmygame",
+        "documentationUrl": "https://www.ohmygame.ai/zh/docs"
+      },
+      "license": {
+        "scope": "mixed",
+        "components": [
+          {
+            "id": "software",
+            "subject": "software",
+            "license": "Apache-2.0",
+            "spdx": "Apache-2.0",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/WhiteTowerAI/ohmygame"
+          },
+          {
+            "id": "brand",
+            "subject": "name_and_logo",
+            "license": "Trademark rights excluded",
+            "commercial": "conditional",
+            "attribution": "per_item",
+            "evidenceUrl": "https://github.com/WhiteTowerAI/ohmygame"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "0",
+        "5"
+      ],
+      "searchTerms": {
+        "en": [
+          "platform",
+          "agent",
+          "workbench",
+          "multiplayer",
+          "plugins",
+          "godot",
+          "unity",
+          "unreal",
+          "blender"
+        ],
+        "zh-CN": [
+          "平台",
+          "智能体",
+          "工作台",
+          "多人",
+          "插件",
+          "引擎"
+        ]
+      }
+    },
+    {
+      "id": "awesome-gamedev-agent-skills",
+      "revision": 1,
+      "title": {
+        "en": "Awesome Gamedev Agent Skills",
+        "zh-CN": "Awesome Gamedev Agent Skills"
+      },
+      "summary": {
+        "en": "Apache-2.0 collection of 82 game-development Agent Skills across major engines with a project-aware router and Game Loop.",
+        "zh-CN": "Apache-2.0 游戏开发 Agent Skill 合集，覆盖 82 个技能、主流引擎，并带路由 Skill 与 Game Loop。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "skills",
+            "subject": "skill_collection",
+            "license": "Apache-2.0",
+            "spdx": "Apache-2.0",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "5",
+        "10"
+      ],
+      "searchTerms": {
+        "en": [
+          "platform",
+          "skills",
+          "agent",
+          "router",
+          "engines",
+          "game loop",
+          "open source"
+        ],
+        "zh-CN": [
+          "平台",
+          "技能",
+          "智能体",
+          "路由",
+          "引擎",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "agentic-gamedev-skills",
+      "revision": 1,
+      "title": {
+        "en": "Agentic Gamedev Skills",
+        "zh-CN": "Agentic Gamedev Skills"
+      },
+      "summary": {
+        "en": "MIT lightweight game-development Skills focused on simple controls, strong feedback, sound polish, procedural audio, and optional pixel assets.",
+        "zh-CN": "MIT 轻量游戏开发 Skill 合集，聚焦简单操作、强反馈、音效优化、程序化音频与可选像素素材。"
+      },
+      "roles": [
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/abagames/agentic-gamedev-skills"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "skills",
+            "subject": "skill_collection",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/abagames/agentic-gamedev-skills"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "5"
+      ],
+      "searchTerms": {
+        "en": [
+          "platform",
+          "skills",
+          "agent",
+          "feedback",
+          "procedural audio",
+          "pixel art",
+          "open source"
+        ],
+        "zh-CN": [
+          "平台",
+          "技能",
+          "智能体",
+          "反馈",
+          "程序化音频",
+          "像素画",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "phaser-examples",
+      "revision": 1,
+      "title": {
+        "en": "Phaser Examples",
+        "zh-CN": "Phaser 示例"
+      },
+      "summary": {
+        "en": "Official Phaser example library covering collision, particles, cards, runners, brick breakers, and other browser-game patterns.",
+        "zh-CN": "Phaser 官方案例库，涵盖碰撞、粒子、卡牌、跑酷、打砖块等浏览器游戏模式。"
+      },
+      "roles": [
+        "example_reference"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://phaser.io/examples"
+      },
+      "license": {
+        "scope": "per_item",
+        "components": [
+          {
+            "id": "examples",
+            "subject": "example_code_and_assets",
+            "license": "Phaser is MIT; verify bundled example code and assets",
+            "commercial": "per_item",
+            "attribution": "per_item",
+            "evidenceUrl": "https://phaser.io/examples"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "6"
+      ],
+      "searchTerms": {
+        "en": [
+          "engine",
+          "code",
+          "examples",
+          "phaser",
+          "web",
+          "2d",
+          "collision",
+          "particles"
+        ],
+        "zh-CN": [
+          "引擎",
+          "代码",
+          "示例",
+          "二维",
+          "碰撞",
+          "粒子"
+        ]
+      }
+    },
+    {
+      "id": "godot-demo-projects",
+      "revision": 1,
+      "title": {
+        "en": "Godot Demo Projects",
+        "zh-CN": "Godot 官方示例工程"
+      },
+      "summary": {
+        "en": "MIT official Godot samples covering 2D, 3D, character control, physics, and browser-playable reference implementations.",
+        "zh-CN": "MIT 的 Godot 官方示例，覆盖 2D、3D、角色控制、物理以及浏览器可运行的参考实现。"
+      },
+      "roles": [
+        "example_reference"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/godotengine/godot-demo-projects"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "demos",
+            "subject": "demo_projects",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/godotengine/godot-demo-projects"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "6"
+      ],
+      "searchTerms": {
+        "en": [
+          "engine",
+          "code",
+          "examples",
+          "godot",
+          "2d",
+          "3d",
+          "physics",
+          "open source"
+        ],
+        "zh-CN": [
+          "引擎",
+          "代码",
+          "示例",
+          "三维",
+          "物理",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "gltf-transform",
+      "revision": 1,
+      "title": {
+        "en": "glTF Transform",
+        "zh-CN": "glTF Transform"
+      },
+      "summary": {
+        "en": "MIT JavaScript and TypeScript SDK for optimizing, compressing, and simplifying glTF and GLB models for web delivery.",
+        "zh-CN": "MIT JavaScript/TypeScript SDK，用于优化、压缩和简化 glTF/GLB 模型以适配网页加载。"
+      },
+      "roles": [
+        "authoring_tool",
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://gltf-transform.dev",
+        "documentationUrl": "https://github.com/donmccurdy/glTF-Transform"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "sdk",
+            "subject": "sdk",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/donmccurdy/glTF-Transform"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "6"
+      ],
+      "searchTerms": {
+        "en": [
+          "engine",
+          "code",
+          "gltf",
+          "glb",
+          "optimization",
+          "compression",
+          "threejs",
+          "open source"
+        ],
+        "zh-CN": [
+          "引擎",
+          "代码",
+          "模型优化",
+          "压缩",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "three-js",
+      "revision": 1,
+      "title": {
+        "en": "three.js",
+        "zh-CN": "three.js"
+      },
+      "summary": {
+        "en": "MIT browser 3D library and the primary Three.js runtime already used by OpenGame 3D projects.",
+        "zh-CN": "MIT 浏览器 3D 库，也是 OpenGame 3D 项目已使用的主要 Three.js 运行时。"
+      },
+      "roles": [
+        "example_reference",
+        "code_skill"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/mrdoob/three.js"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "library",
+            "subject": "library",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/mrdoob/three.js"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "6"
+      ],
+      "searchTerms": {
+        "en": [
+          "engine",
+          "code",
+          "threejs",
+          "webgl",
+          "3d",
+          "gltf",
+          "open source"
+        ],
+        "zh-CN": [
+          "引擎",
+          "代码",
+          "三维",
+          "模型",
+          "开源"
+        ]
+      }
+    },
+    {
+      "id": "github-pages",
+      "revision": 1,
+      "title": {
+        "en": "GitHub Pages",
+        "zh-CN": "GitHub Pages"
+      },
+      "summary": {
+        "en": "Static web hosting configured from GitHub repository settings; a deployment channel rather than an asset source.",
+        "zh-CN": "从 GitHub 仓库设置启用的静态网站托管；属于部署渠道，不是素材来源。"
+      },
+      "roles": [
+        "publish_platform"
+      ],
+      "form": "platform",
+      "availability": "account_required",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://pages.github.com"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "service",
+            "subject": "hosting_service",
+            "license": "GitHub platform terms",
+            "commercial": "conditional",
+            "attribution": "not_applicable",
+            "evidenceUrl": "https://docs.github.com/en/pages"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "7"
+      ],
+      "searchTerms": {
+        "en": [
+          "publish",
+          "deploy",
+          "hosting",
+          "github",
+          "static site"
+        ],
+        "zh-CN": [
+          "发布",
+          "部署",
+          "托管",
+          "静态网站"
+        ]
+      }
+    },
+    {
+      "id": "cloudflare-pages",
+      "revision": 1,
+      "title": {
+        "en": "Cloudflare Pages",
+        "zh-CN": "Cloudflare Pages"
+      },
+      "summary": {
+        "en": "Static hosting with a free tier for browser games; a deployment channel rather than an asset source.",
+        "zh-CN": "带免费额度的静态托管平台，可部署网页游戏；属于部署渠道，不是素材来源。"
+      },
+      "roles": [
+        "publish_platform"
+      ],
+      "form": "platform",
+      "availability": "account_required",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://pages.cloudflare.com"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "service",
+            "subject": "hosting_service",
+            "license": "Cloudflare platform terms",
+            "commercial": "conditional",
+            "attribution": "not_applicable",
+            "evidenceUrl": "https://www.cloudflare.com/developer-platform/products/pages/"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "7"
+      ],
+      "searchTerms": {
+        "en": [
+          "publish",
+          "deploy",
+          "hosting",
+          "cloudflare",
+          "static site"
+        ],
+        "zh-CN": [
+          "发布",
+          "部署",
+          "托管",
+          "静态网站"
+        ]
+      }
+    },
+    {
+      "id": "itch-butler",
+      "revision": 1,
+      "title": {
+        "en": "itch.io butler",
+        "zh-CN": "itch.io butler"
+      },
+      "summary": {
+        "en": "Command-line uploader for pushing platform builds, HTML5 projects, channel tags, versions, and CI artifacts to itch.io.",
+        "zh-CN": "命令行上传工具，可把平台构建、HTML5 项目、渠道标签、版本和 CI 产物推送到 itch.io。"
+      },
+      "roles": [
+        "publish_platform",
+        "authoring_tool"
+      ],
+      "form": "cli",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://itch.io/docs/butler/"
+      },
+      "license": {
+        "scope": "unknown",
+        "components": [
+          {
+            "id": "cli",
+            "subject": "cli_tool",
+            "license": "Free CLI; verify current license and itch.io terms",
+            "commercial": "unknown",
+            "attribution": "unknown",
+            "evidenceUrl": "https://itch.io/docs/butler/"
+          }
+        ]
+      },
+      "review": {
+        "status": "needs_review",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "7"
+      ],
+      "searchTerms": {
+        "en": [
+          "publish",
+          "deploy",
+          "cli",
+          "itchio",
+          "html5",
+          "ci"
+        ],
+        "zh-CN": [
+          "发布",
+          "部署",
+          "命令行",
+          "网页游戏"
+        ]
+      }
+    },
+    {
+      "id": "steamworks-steampipe",
+      "revision": 1,
+      "title": {
+        "en": "SteamPipe / Steamworks",
+        "zh-CN": "SteamPipe / Steamworks"
+      },
+      "summary": {
+        "en": "Steamworks build pipeline with depots, build scripts, test branches, live flags, store review, and SDK upload tooling.",
+        "zh-CN": "Steamworks 构建管线，包含 depots、构建脚本、测试分支、上线标记、商店审核与 SDK 上传工具。"
+      },
+      "roles": [
+        "publish_platform"
+      ],
+      "form": "platform",
+      "availability": "account_required",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://partner.steamgames.com/doc/sdk/uploading"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "service",
+            "subject": "steamworks_pipeline",
+            "license": "Steamworks partner terms",
+            "commercial": "conditional",
+            "attribution": "not_applicable",
+            "evidenceUrl": "https://partner.steamgames.com/doc/sdk/uploading"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "7"
+      ],
+      "searchTerms": {
+        "en": [
+          "publish",
+          "deploy",
+          "steam",
+          "steamworks",
+          "depot",
+          "ci",
+          "store"
+        ],
+        "zh-CN": [
+          "发布",
+          "部署",
+          "构建",
+          "商店审核"
+        ]
+      }
+    },
+    {
+      "id": "wechat-minigame-registration",
+      "revision": 1,
+      "title": {
+        "en": "WeChat Mini Game Platform",
+        "zh-CN": "微信小游戏公众平台"
+      },
+      "summary": {
+        "en": "Registration, review, and publishing portal for WeChat mini games; the registration document is workflow reference, not an asset source.",
+        "zh-CN": "微信小游戏注册、审核与发布入口；附件中的注册文档属于流程参考，不是素材来源。"
+      },
+      "roles": [
+        "reference_doc"
+      ],
+      "form": "platform",
+      "availability": "account_required",
+      "tier": "reference",
+      "access": {
+        "officialUrl": "https://mp.weixin.qq.com/"
+      },
+      "license": {
+        "scope": "proprietary",
+        "components": [
+          {
+            "id": "service",
+            "subject": "registration_and_publishing",
+            "license": "WeChat platform terms",
+            "commercial": "conditional",
+            "attribution": "not_applicable",
+            "evidenceUrl": "https://mp.weixin.qq.com/"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "7",
+        "9"
+      ],
+      "searchTerms": {
+        "en": [
+          "publish",
+          "wechat",
+          "minigame",
+          "registration",
+          "china",
+          "platform"
+        ],
+        "zh-CN": [
+          "发布",
+          "微信",
+          "小游戏",
+          "注册",
+          "审核"
+        ]
+      }
+    },
+    {
+      "id": "open-source-ai-games-index",
+      "revision": 1,
+      "title": {
+        "en": "242 Open-source AI Games Index",
+        "zh-CN": "242 款开源 AI 游戏索引"
+      },
+      "summary": {
+        "en": "The attachment references an article with 242 games and 400+ links, but provides neither a unified index URL nor the full list.",
+        "zh-CN": "附件提到一篇收录 242 款游戏、400 余条链接的文章，但没有给出统一索引地址或完整列表。"
+      },
+      "roles": [
+        "reference_doc"
+      ],
+      "form": "document",
+      "availability": "unknown",
+      "tier": "reference",
+      "access": {},
+      "license": {
+        "scope": "unknown",
+        "components": [
+          {
+            "id": "collection",
+            "subject": "unprovided_article_collection",
+            "license": "Not provided in attachment",
+            "commercial": "unknown",
+            "attribution": "unknown"
+          }
+        ]
+      },
+      "review": {
+        "status": "unclear"
+      },
+      "provenanceRefs": [
+        "8"
+      ],
+      "searchTerms": {
+        "en": [
+          "open source",
+          "games",
+          "reference",
+          "incomplete",
+          "collection"
+        ],
+        "zh-CN": [
+          "开源",
+          "游戏",
+          "参考",
+          "索引",
+          "不完整"
+        ]
+      }
+    },
+    {
+      "id": "loamlands",
+      "revision": 1,
+      "title": {
+        "en": "Loamlands",
+        "zh-CN": "Loamlands"
+      },
+      "summary": {
+        "en": "MIT browser block-building survival comparison project; a playable demo is hosted on the same repository pages site.",
+        "zh-CN": "MIT 浏览器方块建造生存对比项目；可玩演示托管在同一仓库的 GitHub Pages。"
+      },
+      "roles": [
+        "example_reference"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/ModelBehaviorYT/fable-vs-opus-block-game/tree/main/fable"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "game_source",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/ModelBehaviorYT/fable-vs-opus-block-game"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "8"
+      ],
+      "searchTerms": {
+        "en": [
+          "open source",
+          "game",
+          "voxel",
+          "block building",
+          "survival",
+          "browser"
+        ],
+        "zh-CN": [
+          "开源",
+          "游戏",
+          "方块",
+          "生存",
+          "浏览器"
+        ]
+      }
+    },
+    {
+      "id": "cinderwatch",
+      "revision": 1,
+      "title": {
+        "en": "Cinderwatch",
+        "zh-CN": "Cinderwatch"
+      },
+      "summary": {
+        "en": "MIT browser game source and playable GitHub Pages demo for gameplay and project-structure reference.",
+        "zh-CN": "MIT 浏览器游戏源码与 GitHub Pages 可玩演示，可供玩法与工程结构参考。"
+      },
+      "roles": [
+        "example_reference"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "formal",
+      "access": {
+        "officialUrl": "https://github.com/kevintngo/cinderwatch"
+      },
+      "license": {
+        "scope": "repository_root",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "game_source",
+            "license": "MIT",
+            "spdx": "MIT",
+            "commercial": "allowed",
+            "attribution": "none",
+            "evidenceUrl": "https://github.com/kevintngo/cinderwatch"
+          }
+        ]
+      },
+      "review": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-06-16"
+      },
+      "provenanceRefs": [
+        "8"
+      ],
+      "searchTerms": {
+        "en": [
+          "open source",
+          "game",
+          "browser",
+          "demo",
+          "reference"
+        ],
+        "zh-CN": [
+          "开源",
+          "游戏",
+          "浏览器",
+          "演示",
+          "参考"
+        ]
+      }
+    },
+    {
+      "id": "daedalus",
+      "revision": 1,
+      "title": {
+        "en": "Daedalus",
+        "zh-CN": "Daedalus"
+      },
+      "summary": {
+        "en": "Playable browser-game reference from AI Arcade; the attachment does not provide a source repository or license.",
+        "zh-CN": "AI Arcade 的可玩浏览器游戏参考；附件未提供源码仓库或许可。"
+      },
+      "roles": [
+        "example_reference"
+      ],
+      "form": "website",
+      "availability": "public",
+      "tier": "reference",
+      "access": {
+        "officialUrl": "https://aiarcade.games/play/daedalus"
+      },
+      "license": {
+        "scope": "unknown",
+        "components": [
+          {
+            "id": "game",
+            "subject": "hosted_game",
+            "license": "Unknown; source not provided in attachment",
+            "commercial": "unknown",
+            "attribution": "unknown",
+            "evidenceUrl": "https://aiarcade.games/play/daedalus"
+          }
+        ]
+      },
+      "review": {
+        "status": "unclear",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "8"
+      ],
+      "searchTerms": {
+        "en": [
+          "game",
+          "browser",
+          "demo",
+          "reference",
+          "source missing"
+        ],
+        "zh-CN": [
+          "游戏",
+          "浏览器",
+          "演示",
+          "参考",
+          "缺少源码"
+        ]
+      }
+    },
+    {
+      "id": "ironvale",
+      "revision": 1,
+      "title": {
+        "en": "Ironvale",
+        "zh-CN": "Ironvale"
+      },
+      "summary": {
+        "en": "AI-built 3D real-time strategy game repository with a PROMPTS.md file and Windows/browser distribution notes.",
+        "zh-CN": "AI 制作的 3D 即时战略游戏仓库，含 PROMPTS.md 以及 Windows/浏览器分发说明。"
+      },
+      "roles": [
+        "example_reference"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "reference",
+      "access": {
+        "officialUrl": "https://github.com/SharpWizard/ironvale"
+      },
+      "license": {
+        "scope": "unknown",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "game_source_and_assets",
+            "license": "No license file found",
+            "commercial": "unknown",
+            "attribution": "unknown",
+            "evidenceUrl": "https://github.com/SharpWizard/ironvale"
+          }
+        ]
+      },
+      "review": {
+        "status": "unclear",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "8"
+      ],
+      "searchTerms": {
+        "en": [
+          "game",
+          "rts",
+          "3d",
+          "prompts",
+          "reference",
+          "license missing"
+        ],
+        "zh-CN": [
+          "游戏",
+          "即时战略",
+          "三维",
+          "提示词",
+          "参考",
+          "缺少许可"
+        ]
+      }
+    },
+    {
+      "id": "tidepost",
+      "revision": 1,
+      "title": {
+        "en": "Tidepost",
+        "zh-CN": "Tidepost"
+      },
+      "summary": {
+        "en": "Godot game release page referenced as an AI-game example; no license file was found in the repository root.",
+        "zh-CN": "被列为 AI 游戏示例的 Godot 游戏发布页；仓库根目录未发现许可文件。"
+      },
+      "roles": [
+        "example_reference"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "reference",
+      "access": {
+        "officialUrl": "https://github.com/Thweki/tidepost/releases"
+      },
+      "license": {
+        "scope": "unknown",
+        "components": [
+          {
+            "id": "releases",
+            "subject": "game_releases",
+            "license": "No license file found",
+            "commercial": "unknown",
+            "attribution": "unknown",
+            "evidenceUrl": "https://github.com/Thweki/tidepost"
+          }
+        ]
+      },
+      "review": {
+        "status": "unclear",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "8"
+      ],
+      "searchTerms": {
+        "en": [
+          "game",
+          "godot",
+          "windows",
+          "release",
+          "reference",
+          "license missing"
+        ],
+        "zh-CN": [
+          "游戏",
+          "发布",
+          "参考",
+          "缺少许可"
+        ]
+      }
+    },
+    {
+      "id": "dustfall",
+      "revision": 1,
+      "title": {
+        "en": "Dustfall",
+        "zh-CN": "Dustfall"
+      },
+      "summary": {
+        "en": "Three.js and Vite western open-world browser game example; no license file was found in the repository root.",
+        "zh-CN": "Three.js 与 Vite 制作的西部开放世界浏览器游戏示例；仓库根目录未发现许可文件。"
+      },
+      "roles": [
+        "example_reference"
+      ],
+      "form": "code_repository",
+      "availability": "public",
+      "tier": "reference",
+      "access": {
+        "officialUrl": "https://github.com/webKing021/dustfall"
+      },
+      "license": {
+        "scope": "unknown",
+        "components": [
+          {
+            "id": "repository",
+            "subject": "game_source_and_assets",
+            "license": "No license file found",
+            "commercial": "unknown",
+            "attribution": "unknown",
+            "evidenceUrl": "https://github.com/webKing021/dustfall"
+          }
+        ]
+      },
+      "review": {
+        "status": "unclear",
+        "verifiedAt": "2026-12-18",
+        "nextReviewAt": "2027-03-18"
+      },
+      "provenanceRefs": [
+        "8"
+      ],
+      "searchTerms": {
+        "en": [
+          "game",
+          "threejs",
+          "vite",
+          "western",
+          "open world",
+          "browser",
+          "license missing"
+        ],
+        "zh-CN": [
+          "游戏",
+          "三维",
+          "网页游戏",
+          "开放世界",
+          "参考",
+          "缺少许可"
+        ]
+      }
+    },
+    {
+      "id": "wechat-operations-assets-doc",
+      "revision": 1,
+      "title": {
+        "en": "WeChat Operations Asset Upload Guide",
+        "zh-CN": "微信小游戏运营素材上传说明"
+      },
+      "summary": {
+        "en": "A platform guide for uploading your own descriptions, covers, promo images, copy, video, and share images. It is not a download source.",
+        "zh-CN": "平台指南，用于上传自家的游戏简介、封面、推广图、文案、视频与分享图；它不是素材下载来源。"
+      },
+      "roles": [
+        "reference_doc"
+      ],
+      "form": "document",
+      "availability": "unknown",
+      "tier": "reference",
+      "access": {},
+      "license": {
+        "scope": "not_applicable",
+        "components": [
+          {
+            "id": "guide",
+            "subject": "upload_workflow_documentation",
+            "license": "Not an asset source",
+            "commercial": "not_applicable",
+            "attribution": "not_applicable"
+          }
+        ]
+      },
+      "review": {
+        "status": "unclear"
+      },
+      "provenanceRefs": [
+        "9"
+      ],
+      "searchTerms": {
+        "en": [
+          "reference",
+          "not asset",
+          "wechat",
+          "operations",
+          "upload",
+          "excluded"
+        ],
+        "zh-CN": [
+          "参考",
+          "非素材",
+          "微信",
+          "运营",
+          "上传",
+          "排除"
+        ]
+      }
+    }
+  ]
+}

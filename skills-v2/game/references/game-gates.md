@@ -9,7 +9,7 @@
 | Track | When to Use | Workflow |
 |---|---|---|
 | **Fast Track** | Solo 2D builds and focused template edits with up to 4 visuals plus BGM/SFX (audio alone never escalates) | Inline style prefix + 3–5 invariants → build core + `config` + feel → single consolidated verification (`validate` + sandbox headless Chromium with `params.selfTestReport`, plus Node `logic.js` checks if applicable) + capped 1-pass visual polish → cover & deliver |
-| **Full Track** | `realtime-3d`, multi-level `strategy-combo`/`sandbox-explore`, explicit `playable-ad`, or `>= 5` generated visual/3D assets | Brief `design/plan.md` (+ `design/assets.csv` for multi-asset batches) & concurrent asset launch → build chassis + integrate real assets in one pass → consolidated verification & fresh-eyes visual review → deliver |
+| **Full Track** | `realtime-3d`, multi-level `strategy-combo`/`sandbox-explore`, explicit `playable-ad`, or `>= 5` generated visual/3D assets or 5+ external assets across multiple sources | Brief `design/plan.md` (+ `design/assets.csv` for multi-asset batches) & concurrent asset launch → build chassis + integrate real assets in one pass → consolidated verification & fresh-eyes visual review → deliver |
 
 ## Full Track — Elastic Parallel Pipeline
 

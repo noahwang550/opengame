@@ -121,14 +121,15 @@ export const OPENDESIGN_KERNEL_TOOLS: readonly KernelToolDefinition[] = [
     name: 'opendesign_catalog',
     title: 'OpenDesign · Catalog',
     description:
-      'Search by kind/studio; get original-game facts via templates with referencePath="original". List game 2D/3D/textures/audio assets. Read workflows at opendesign://workflow/*. Cite community sourceUrl, treat earnings as claims, keep art original.',
+      'Search by kind/studio; get original-game facts via templates with referencePath="original". Search game 2D/3D/textures/audio assets (optional provider filter) and curated free_resources (asset sites, tools, code packs, engines, publishing, references). Read workflows at opendesign://workflow/*. Cite community sourceUrl, treat earnings as claims, keep art original.',
     inputSchema: obj(
       {
-        kind: { enum: ['templates', 'skills', 'design_systems', ...Object.keys(gameAssetCatalogDimensions), 'workflows', 'community'] },
+        kind: { enum: ['templates', 'skills', 'design_systems', ...Object.keys(gameAssetCatalogDimensions), 'free_resources', 'workflows', 'community'] },
         action: { enum: ['list', 'search', 'get'] },
         studio: studioEnum,
         id: { type: 'string', minLength: 1, maxLength: 256 },
         query: { type: 'string', maxLength: 200 },
+        provider: { type: 'string', maxLength: 40 },
         scenario: { type: 'string', maxLength: 80 },
         category: { type: 'string', maxLength: 80, description: 'Motion template category or game genre (e.g. genre:puzzle).' },
         referencePath: relPath,
@@ -347,7 +348,7 @@ export const OPENDESIGN_KERNEL_TOOLS: readonly KernelToolDefinition[] = [
     name: 'opendesign_asset_write',
     title: 'OpenDesign · Asset Write',
     description:
-      'Import/update assets or brand_kit_write (operation, kitId). Use acquire_catalog for 2D/3D/CC0 assets (pass params.conversationId outside Studio chat), game kits (catalogId="game-kit:<id>"), or design systems (catalogId="design-system:<id>") with params.projectId; sourceUrl for audio packs. Reuse requestId on retry.',
+      'Import/update assets or brand_kit_write (operation, kitId). Use acquire_catalog for 2D/3D/CC0 assets (pass params.conversationId outside Studio chat; non-CC0 needs params.licenseAcknowledged, NC also params.nonCommercialAcknowledged), game kits (catalogId="game-kit:<id>"), or design systems (catalogId="design-system:<id>") with params.projectId; sourceUrl for audio. Reuse requestId.',
     inputSchema: obj(
       {
         action: { enum: ['import', 'update', 'acquire_catalog', 'brand_kit_write'] },

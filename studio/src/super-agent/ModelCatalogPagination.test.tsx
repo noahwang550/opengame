@@ -140,3 +140,39 @@ it('keeps Load more keyboard-accessible without an observer and stops on a repea
     expect(fetch).toHaveBeenCalledTimes(2);
   } finally { await act(async () => root.unmount()); }
 });
+
+it('shows a removable provider chip, scopes the request to that provider, and replaces the Agent download prompt with source guidance', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const fetch = vi.fn(async () => Response.json({ models: [
+    { id: 'kenney:pixel-platformer', title: 'Pixel Platformer', provider: 'kenney', license: 'CC0', sourceUrl: 'https://kenney.nl/assets/pixel-platformer', downloadable: false, licenseClass: 'cc0', adoptionPolicy: 'confirm' },
+  ], nextCursor: null }));
+  vi.stubGlobal('fetch', fetch);
+  const onProviderChange = vi.fn();
+  const onAskAgent = vi.fn();
+  try {
+    await act(async () => root.render(<I18nProvider initialLocale="en"><ModelCatalogView
+      query="platformer" dimension="2d" provider="kenney" onProviderChange={onProviderChange}
+      conversationId="00000000-0000-4000-8000-000000000001" onAskAgent={onAskAgent}
+      onQuery={() => {}} onDimension={() => {}} acquire={async () => {}} reloadKey={0} /></I18nProvider>));
+    expect(String(fetch.mock.calls[0][0])).toContain('/model-catalog/search?q=platformer&dimension=2d&provider=kenney');
+    expect(host.querySelector('.om-model-provider-chip')?.textContent).toContain('Filtered by Kenney');
+    await act(async () => host.querySelector<HTMLButtonElement>('.om-model-provider-chip button')!.click());
+    expect(onProviderChange).toHaveBeenCalledWith(undefined);
+
+    expect(host.textContent).not.toContain('Use in chat');
+    const sourceLink = host.querySelector<HTMLAnchorElement>('.om-model-actions a')!;
+    expect(sourceLink.href).toBe('https://kenney.nl/assets/pixel-platformer');
+    expect(sourceLink.target).toBe('_blank');
+    expect(sourceLink.rel).toContain('noopener');
+    const guideButton = [...host.querySelectorAll('button')].find(button => button.textContent === 'How to get it')!;
+    await act(async () => guideButton.click());
+    expect(document.body.textContent).toContain('download it yourself');
+    expect(document.body.textContent).toContain('drag it back into the chat');
+    expect(onAskAgent).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

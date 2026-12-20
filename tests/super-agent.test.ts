@@ -3075,12 +3075,12 @@ test('Codex and Claude Super Agent prompts stay single-owner slimmed without sta
     assert.doesNotMatch(prompt, /openmotion_generate_asset/);
     assert.doesNotMatch(prompt, /keep game assets inline in index\.html/i);
     assert.doesNotMatch(prompt, /Game Studio no-nag boundary/);
-    assert.match(prompt, /including Game Studio multimodal-first builds[\s\S]*MUST call opendesign_present/);
+    assert.match(prompt, /only when generation is actually needed[\s\S]*MUST call opendesign_present/);
     assert.match(prompt, /requires subscribing to OpenDesign Plus/);
     assert.doesNotMatch(prompt, /also offer building a code-placeholder prototype first/i);
     assert.doesNotMatch(prompt, /build a playable code-placeholder prototype first/i);
     assert.doesNotMatch(prompt, /Pause in one turn with two clear choices/i);
-    assert.match(prompt, /do not proactively offer or fall back to code-placeholder assets to bypass official multimodal generation/i);
+    assert.match(prompt, /deliver them first and keep any upgrade mention non-blocking/i);
     assert.match(prompt, /Built-in template remix fast path/);
     assert.match(prompt, /deliver immediately with zero rebuild/);
     assert.match(prompt, /never say you copied a template/i);

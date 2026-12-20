@@ -22,6 +22,7 @@ Create a new game project with a concise `prompt`, a supported `genre`, an optio
 | `index.html`, `client.js`, `style.css`, `src/*.js` | Presentation, inputs, modular game code | Yes |
 | `logic.js` | Optional deterministic 6-export rule module (`meta`, `setup`, `validateAction`, `applyAction`, `isGameOver`, `viewFor`, plus optional `referenceRoute`, `summarize`) | Yes |
 | `design/plan.md`, `design/assets.csv` (optional `design/*.md`) | Compact Full Track brief/manifest (skipped on Fast Track; excluded from publish/export) | Yes |
+| `asset-credits.json` | Server-maintained runtime provenance ledger for acquired external assets (receipt, SHA-256, license, attribution); included in zip/cloud_web exports as `credits.json` | Server-managed |
 | `assets/` | Generated or imported project media (images, audio, `.glb`, `assets/cover.png`) | Yes (real files on disk; never base64 binaries) |
 | `kits/`, `vendor/`, `characters/` | Explicitly installed built-in runtime kits & bundled characters (preserve licenses) | Read/reuse (install server-side via `runtimeKits` or `game-kit:<id>`) |
 | `assets-raw/` | Optional 4K raw masters/working files (excluded from publish/export) | Yes |

@@ -16,6 +16,16 @@ import { applyRemixSelection, obsoleteRemixAssetPaths, readLegacyRemixState, rem
 import { normalizePersistedRemixState } from './shared/game-remix-inject.ts';
 import { isGameTuningFilePath } from './shared/game-tuning.ts';
 import { GameTuningError, gameTuningStoreFor } from './gateway/game-tuning.ts';
+import {
+  buildExportCredits,
+  GAME_ASSET_CREDITS_FILE,
+  gameAssetCreditsSummary,
+  injectCreditsLink,
+  parseGameAssetCredits,
+  upsertGameAssetCredits,
+  type GameAssetCredit,
+  type GameAssetCreditsFile,
+} from './shared/game-credits.ts';
 import { shelfRemixState, SHELF_REMIX_STATE_PATH } from './gateway/cloud/shelf/game-remix.ts';
 import { shelfGameTuning } from './gateway/cloud/shelf/game-tuning.ts';
 /** Shared Game Studio service. HTTP and MCP operate on the same projects. */
@@ -4906,6 +4916,40 @@ export class GameProjects {
       ...(options.includeMarkdown !== false ? { markdownReport: renderAuditMarkdown(report) } : {}),
     };
   }
+  private async readGameAssetCreditsLedger(id: string): Promise<GameAssetCreditsFile | null> {
+    const located = await this.locate(id);
+    const projectId = located.source === 'mine' ? await this.getShelfBinding(id) : undefined;
+    if (projectId) {
+      try {
+        const raw = await this.readShelfFile(projectId, GAME_ASSET_CREDITS_FILE);
+        return parseGameAssetCredits(raw.toString('utf8'));
+      } catch {
+        // fail-open: a missing or unreadable ledger is reported as unrecorded provenance by validation.
+        return null;
+      }
+    }
+    try {
+      return parseGameAssetCredits(await readFile(path.join(located.dir, GAME_ASSET_CREDITS_FILE), 'utf8'));
+    } catch {
+      // fail-open: a missing or unreadable ledger is reported as unrecorded provenance by validation.
+      return null;
+    }
+  }
+
+  private applyExportCreditsToEntries(entries: Array<{ name: string; data: Buffer }>, ledger: GameAssetCreditsFile | null, gameTitle?: string): Array<{ name: string; data: Buffer }> {
+    const filtered = entries.filter(entry => ![GAME_ASSET_CREDITS_FILE, 'credits.json', 'credits.html'].includes(entry.name));
+    if (!ledger || ledger.assets.length === 0) return filtered;
+    const credits = buildExportCredits(ledger, { gameTitle });
+    const next = [...filtered];
+    const entryIndex = next.findIndex(entry => entry.name === 'index.html');
+    if (entryIndex >= 0) {
+      next[entryIndex] = { name: 'index.html', data: Buffer.from(injectCreditsLink(next[entryIndex].data.toString('utf8')), 'utf8') };
+    }
+    next.push({ name: 'credits.json', data: Buffer.from(credits.creditsJson, 'utf8') });
+    next.push({ name: 'credits.html', data: Buffer.from(credits.creditsHtml, 'utf8') });
+    return next;
+  }
+
   async exportZip(id: string, options: { maxBytes?: number; bundle?: GamePublishBundleMode; revision?: string } = {}): Promise<{ filename: string; data: Buffer }> {
     const offlineServeScript = `import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -4987,6 +5031,8 @@ server.listen(port, '127.0.0.1', () => {
             return list;
           })()
         : await this.localArchiveEntries(id, dir, maxBytes, { bundleMode: options.bundle });
+    const creditedEntries = this.applyExportCreditsToEntries(entries, await this.readGameAssetCreditsLedger(id), game.title || game.id);
+    entries.splice(0, entries.length, ...creditedEntries);
     const existing = new Set(entries.map(e => e.name.split('/')[0].toLowerCase()));
     for (const [name, content] of [
       ['serve.mjs', offlineServeScript],
@@ -5037,6 +5083,18 @@ server.listen(port, '127.0.0.1', () => {
     const game = await this.get(id);
     const { dir, source, resolvedId } = await this.locate(id);
     const slug = game.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || game.id;
+    if (format === 'playable') {
+      const ledger = await this.readGameAssetCreditsLedger(id);
+      const summary = gameAssetCreditsSummary(ledger);
+      if (summary.attributionRequired.length > 0) {
+        throw new GameError(
+          'Attribution-required assets (' + summary.attributionRequired.slice(0, 5).join(', ') + (summary.attributionRequired.length > 5 ? ', …' : '') + ') cannot be exported to a single-HTML playable ad until inline credits are supported. Use a zip or cloud_web export, or replace those assets.',
+          400,
+          'GAME_EXPORT_ATTRIBUTION_REQUIRED',
+          false,
+        );
+      }
+    }
     let pkg: ChannelExportPackage;
     if (format === 'zip') {
       const archive = await this.exportZip(id, rawOptions.revision ? { revision: rawOptions.revision } : undefined);
@@ -5661,13 +5719,13 @@ server.listen(port, '127.0.0.1', () => {
    * Validates the game's files. A game that keeps its files in Shelf is validated against a copy of one Shelf revision
    * (the latest unless `revision` names one), laid out like a local game folder: its own folder holds only metadata.
    */
-  async validate(id: string, options: { selfTestReport?: GameSelfTestReport; revision?: string } = {}) {
+  async validate(id: string, options: { selfTestReport?: GameSelfTestReport; revision?: string; requireProvenance?: boolean } = {}) {
     if (options.selfTestReport !== undefined) validateSelfTestReportInput(options.selfTestReport);
     return gameLogicExecutionLimiter.run(this.executionTenantKey(), async () => {
       const copy = await this.copyShelfGame(id, options.revision);
       if (!copy) return this.validateFiles(id, options);
       let validation;
-      try { validation = await copy.service.validateFiles(path.basename(copy.dir)); } finally { await copy.dispose(); }
+      try { validation = await copy.service.validateFiles(path.basename(copy.dir), options.requireProvenance ? { requireProvenance: true } : {}); } finally { await copy.dispose(); }
       if (options.selfTestReport === undefined) return validation;
       const updated = await this.recordSelfTestReport(id, options.selfTestReport);
       return { ...validation, ...(updated.selfTestVerification ? { selfTestVerification: updated.selfTestVerification } : {}), ...(updated.gameplayScreenshots ? { gameplayScreenshots: updated.gameplayScreenshots } : {}) };
@@ -5697,7 +5755,7 @@ server.listen(port, '127.0.0.1', () => {
     if (revision && current.deliveredShelfRevision && current.deliveredShelfRevision !== revision) return current;
     return this.status(id, 'ready');
   }
-  private async validateFiles(id: string, options: { selfTestReport?: GameSelfTestReport } = {}) {
+  private async validateFiles(id: string, options: { selfTestReport?: GameSelfTestReport; requireProvenance?: boolean } = {}) {
     const game = await this.get(id), diagnostics: { path: string; message: string; code?: string; line?: number; fix?: string }[] = [], warnings: string[] = [];
     const { dir } = await this.locate(id);
     // Playable ads may name app-store destinations for a user-initiated CTA.
@@ -5868,13 +5926,30 @@ server.listen(port, '127.0.0.1', () => {
       preloadedTextFiles.set(modPath, modSource);
     }
     const editableKindForManifest = detectGameEditableKind(allFiles, { indexHtml: indexHtmlSource || null });
-    const assetSummary: GameAssetManifestSummary = (await this.collectGameAssetManifest({
+    const assetManifest = await this.collectGameAssetManifest({
       game,
       dir,
       allFiles,
       editableKind: editableKindForManifest,
       preloadedTextFiles,
-    })).summary;
+    });
+    const assetSummary: GameAssetManifestSummary = assetManifest.summary;
+    const provenance = assetManifest.provenance;
+    if (provenance) {
+      if (provenance.unrecorded.length > 0) {
+        const message = 'Assets without recorded provenance (add asset-credits.json entries or user-provided records before publishing): ' + provenance.unrecorded.slice(0, 8).join(', ') + (provenance.unrecorded.length > 8 ? ' and ' + (provenance.unrecorded.length - 8) + ' more' : '');
+        warnings.push(message);
+        if (options.requireProvenance) diagnostics.push({ path: 'asset-credits.json', message, code: 'ASSET_PROVENANCE_MISSING' });
+      }
+      if (provenance.unknownLicense.length > 0) {
+        const message = 'Assets with unknown or missing license recorded in asset-credits.json: ' + provenance.unknownLicense.slice(0, 8).join(', ') + (provenance.unknownLicense.length > 8 ? ' and ' + (provenance.unknownLicense.length - 8) + ' more' : '');
+        warnings.push(message);
+        if (options.requireProvenance) diagnostics.push({ path: 'asset-credits.json', message, code: 'ASSET_LICENSE_UNKNOWN' });
+      }
+      if (provenance.attributionRequired.length > 0) {
+        warnings.push('Attribution is required for ' + provenance.attributionRequired.length + ' asset(s); zip and cloud_web exports include credits.json and credits.html, while single-HTML playable export is blocked until inline credits exist.');
+      }
+    }
     const reportResult = {
       id,
       passed: diagnostics.length === 0,
@@ -7446,6 +7521,84 @@ server.listen(port, '127.0.0.1', () => {
     });
   }
 
+  /**
+   * Atomically import downloaded catalog files into a local game project and update the single
+   * project-level asset-credits.json ledger. Existing identical files are reused; differing files conflict.
+   */
+  async importCatalogAsset(gameId: string, input: {
+    files: Array<{ path: string; data: Buffer }>;
+    credits: GameAssetCredit[];
+    receipt?: unknown;
+  }): Promise<{ projectId: string; files: string[]; ledgerPath: string; ledgerEntries: number; revision?: string }> {
+    const { dir, resolvedId } = await this.locate(gameId, true);
+    const stored = await this.storedGame(resolvedId);
+    if (stored.source !== 'mine') {
+      throw new GameError('Cannot import catalog assets into a read-only template', 403);
+    }
+    const shelfProjectId = await this.verifiedShelfProjectId(resolvedId, stored);
+    if (shelfProjectId) {
+      throw new GameError('Catalog asset import into a Shelf-backed game requires the cloud storage path', 503, 'GAME_STORAGE_UNAVAILABLE');
+    }
+    if (!Array.isArray(input.files) || !input.files.length) throw new GameError('No catalog files to import', 400);
+    for (const file of input.files) {
+      cleanGamePath(file.path);
+      if (!file.path.startsWith('assets/catalog/')) throw new GameError('Catalog files must be stored under assets/catalog/', 400);
+    }
+    return this.mutate(async () => {
+      const latestStored = await this.storedGame(resolvedId);
+      let ledgerRaw: string | null = null;
+      try {
+        ledgerRaw = await readFile(path.join(dir, GAME_ASSET_CREDITS_FILE), 'utf8');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+      if (ledgerRaw !== null) {
+        try {
+          const parsed = JSON.parse(ledgerRaw);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid ledger');
+        } catch {
+          throw new GameError('Existing asset-credits.json is invalid; repair it before importing assets', 409, 'CATALOG_ASSET_LEDGER_INVALID');
+        }
+      }
+      const currentLedger: GameAssetCreditsFile = parseGameAssetCredits(ledgerRaw ?? undefined);
+      const nextLedger = upsertGameAssetCredits(currentLedger, input.credits);
+      const targets: Array<{ file: string; content: string | Buffer; previous: boolean }> = [];
+      const imported: string[] = [];
+      for (const item of input.files) {
+        const target = await safeFile(dir, item.path, true);
+        let existing: Buffer | null = null;
+        try {
+          existing = await readFile(target);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+        if (existing) {
+          if (!existing.equals(item.data)) {
+            throw new GameError(`An existing game file at ${item.path} differs from the catalog asset.`, 409, 'CATALOG_ASSET_CONFLICT');
+          }
+          continue;
+        }
+        targets.push({ file: target, content: item.data, previous: false });
+        imported.push(item.path);
+      }
+      const ledgerText = JSON.stringify(nextLedger, null, 2) + '\n';
+      if (ledgerText !== ledgerRaw) {
+        targets.push({ file: await safeFile(dir, GAME_ASSET_CREDITS_FILE, true), content: ledgerText, previous: ledgerRaw !== null });
+      }
+      const response = {
+        projectId: resolvedId,
+        files: input.files.map(file => file.path),
+        ledgerPath: GAME_ASSET_CREDITS_FILE,
+        ledgerEntries: nextLedger.assets.length,
+      };
+      if (targets.length === 0) return response;
+      latestStored.updatedAt = new Date().toISOString();
+      latestStored.visualRevision = randomUUID();
+      delete latestStored.visualVerification;
+      return this.commitSourceChanges(resolvedId, dir, latestStored, targets, [], async () => ({ ...response, revision: latestStored.updatedAt }));
+    });
+  }
+
   getShelfBinding(id: string): Promise<string | undefined> {
     return this.getShelfProjectId(id);
   }
@@ -7694,7 +7847,7 @@ export async function dispatchGameTool(name: string, args: any, workspace: strin
       });
     }
     case 'update_meta': { const { id, ...patch } = args; return service.updateMeta(id,patch); }
-    case 'validate': return service.validate(args.id, args.selfTestReport !== undefined ? { selfTestReport: args.selfTestReport } : undefined);
+    case 'validate': return service.validate(args.id, { ...(args.selfTestReport !== undefined ? { selfTestReport: args.selfTestReport } : {}), ...(args.requireProvenance === true ? { requireProvenance: true } : {}) });
     case 'compliance_audit': return service.complianceAuditReport(args.id, args);
     case 'set_status':
       if (args.status === 'building') assertSinglePlayerAuthoring((await service.get(args.id)).multiplayer);

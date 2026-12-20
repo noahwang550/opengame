@@ -6,6 +6,7 @@
 import type { WorkspaceStore } from './workspace.ts';
 import type { OmTracking } from './shared/tracking.ts';
 import { gameAssetCatalogDimensions, isGameAssetCatalogKind, type CatalogKind } from './shared/registries/types.ts';
+import { getFreeResource, queryFreeResources } from './shared/free-resources/query.ts';
 import { describeGameRuntimeKitReference, listGameRuntimeKits } from './shared/game-runtime-kit.ts';
 import { ToolInputError } from './shared/tool-input-error.ts';
 import { templateCatalogFor } from './prism-templates.ts';
@@ -35,6 +36,8 @@ export type CatalogQueryInput = {
   referencePath?: string;
   limit?: number;
   cursor?: string;
+  /** kind=models_2d|models_3d|textures only: restrict results to one canonical provider. */
+  provider?: string;
   /** kind=community only: view, type, gamePlatform, region, topicId, tags, since, until, days. */
   filters?: CommunityFeedQuery;
 };
@@ -263,7 +266,7 @@ export async function dispatchCatalogQuery(
     importAssets: (args: any, opts?: any) => Promise<any>;
   },
 ): Promise<unknown> {
-  const { kind, action, studio, id, query, scenario, category, referencePath, limit, cursor } = input;
+  const { kind, action, studio, id, query, scenario, category, referencePath, limit, cursor, provider } = input;
 
   if (kind === 'workflows') {
     if (action === 'get') {
@@ -342,6 +345,27 @@ export async function dispatchCatalogQuery(
     };
   }
 
+  if (kind === 'free_resources') {
+    if (studio && studio !== 'game') {
+      throw new ToolInputError(`kind="free_resources" belongs to studio="game" (got "${studio}").`, 'studio', 'invalid_combination');
+    }
+    if (action === 'get') {
+      if (!id) throw new ToolInputError('id is required for free_resources get', 'id', 'missing');
+      const detail = getFreeResource(id);
+      if (!detail) throw new Error(`NOT_FOUND: Free resource '${id}' not found`);
+      return detail;
+    }
+    return {
+      kind,
+      studio: 'game',
+      ...queryFreeResources({
+        query: query ?? '',
+        limit,
+        cursor,
+      }),
+    };
+  }
+
   if (isGameAssetCatalogKind(kind)) {
     if (action === 'get') {
       if (kind === 'audio') {
@@ -360,6 +384,7 @@ export async function dispatchCatalogQuery(
         dimension: gameAssetCatalogDimensions[kind],
         ...(query ? { query } : {}),
         ...(cursor ? { cursor } : {}),
+        ...(provider ? { provider } : {}),
       },
       options.importAssets,
       options.origin,

@@ -5,6 +5,7 @@ import { resolveAcquireGameKitRequest } from '../../shared/game-runtime-kit.ts';
 import { normalizeGameKernelArgs } from '../../shared/opendesign-kernel-tools.ts';
 import { validateInput } from '../../shared/phase1-tools.ts';
 import { ToolInputError } from '../../shared/tool-input-error.ts';
+import { CATALOG_IMPORT_GAME_TOOL } from '../../shared/catalog-import-tool.ts';
 import {
   explorePreview,
   providerSettingsPreview,
@@ -896,11 +897,43 @@ export async function handlePilotAssetWrite(
     };
   }
 
-  throw new ToolInputError(
-    `Catalog item "${catalogId}" cannot be acquired directly in cloud. Use game-kit:<id>, opengame-kits:<category>/<name>, or design-system:<id> with params.projectId, or action="import" with params.url for downloadable public HTTPS assets.`,
-    'catalogId',
-    'invalid_enum',
-  );
+  const ordinaryGameId =
+    typeof params.projectId === 'string' && params.projectId.trim()
+      ? params.projectId.trim()
+      : typeof params.gameId === 'string' && params.gameId.trim()
+        ? params.gameId.trim()
+        : undefined;
+  if (!ordinaryGameId) {
+    throw new ToolInputError(
+      'Pass the target mounted game as params.projectId to acquire a catalog asset into a game project.',
+      'params',
+      'missing',
+    );
+  }
+  if (!ports.pilotGames) {
+    throw new CloudError('SERVICE_UNAVAILABLE', 'Game storage is unavailable.', { status: 503, applied: false });
+  }
+  requireScopes(ctx.auth, ['assets:write', 'projects:write']);
+  assertPilotWritable(ctx.auth);
+  let acquired: unknown;
+  try {
+    acquired = await ports.pilotGames.callGameTool(claims, {
+      gameId: ordinaryGameId,
+      name: CATALOG_IMPORT_GAME_TOOL,
+      args: {
+        catalogId,
+        ...(params.dimension !== undefined ? { dimension: params.dimension } : {}),
+        ...(params.licenseAcknowledged === true ? { licenseAcknowledged: true } : {}),
+        ...(params.nonCommercialAcknowledged === true ? { nonCommercialAcknowledged: true } : {}),
+      },
+      write: true,
+      revisions: ctx.shelfRevisions ?? {},
+    });
+  } catch (error) {
+    throw mapGameError(error);
+  }
+  const record = isPlainRecord(acquired) ? acquired : { result: acquired ?? null };
+  return { result: { catalogId, projectId: ordinaryGameId, ...record }, workId: ordinaryGameId };
 }
 
 export async function handlePilotProjectReadExtra(

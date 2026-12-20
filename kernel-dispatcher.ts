@@ -611,7 +611,7 @@ export async function dispatchKernelTool(
       }
       const params: Record<string, unknown> = { ...nestedParams, ...flatParams };
       if (studio === 'game') {
-        if (verifier === 'validate') return dispatchGameTool('motion_game_validate', { id: args.projectId }, store.directory, phase1.runtimeRoot);
+        if (verifier === 'validate') return dispatchGameTool('motion_game_validate', { id: args.projectId, ...(params.requireProvenance === true ? { requireProvenance: true } : {}) }, store.directory, phase1.runtimeRoot);
         const singleParticipant = (params.clients === undefined || params.clients === 1)
           && (params.players === undefined || params.players === 1);
         if (verifier === 'compliance') {
@@ -1093,6 +1093,28 @@ export async function dispatchKernelTool(
               revision: applied.revision,
             };
           });
+        }
+        const targetProjectId =
+          typeof safeParams.projectId === 'string' && safeParams.projectId.trim()
+            ? safeParams.projectId.trim()
+            : typeof safeParams.gameId === 'string' && safeParams.gameId.trim()
+              ? safeParams.gameId.trim()
+              : undefined;
+        if (targetProjectId && typeof catalogId === 'string') {
+          const { importCatalogAssetToGame } = await import('./gateway/model-catalog.ts');
+          const { kitId } = await import('./gateway/model-catalog-search.ts');
+          if (!kitId.test(catalogId)) {
+          return phase1.runSerialized(() => importCatalogAssetToGame(store, {
+            projectId: targetProjectId,
+            catalogId,
+            options: {
+              licenseAcknowledged: safeParams.licenseAcknowledged === true,
+              nonCommercialAcknowledged: safeParams.nonCommercialAcknowledged === true,
+            },
+            runtimeRoot: phase1.runtimeRoot,
+            dimension: args.dimension ?? params.dimension,
+          }));
+          }
         }
         return phase1.runSerialized(() => assetManage(
           store,

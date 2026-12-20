@@ -41,6 +41,7 @@ test('model catalog shares scoped search, browsing and verified workspace downlo
   const cdn = 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Chair/';
   const source = { id, provider: 'polyhaven', title: 'Chair', type: 'model', formats: ['gltf'], price: { free: true }, downloadable: true,
     thumbnailUrl: 'https://cdn.polyhaven.com/asset_img/thumbs/Chair.png', url: 'https://polyhaven.com/a/Chair', license: { name: 'CC0' } };
+  const cc0License = { name: 'CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/', commercialUse: true, attributionRequired: false };
   let bufferUri = 'Chair.bin';
   let fileUrl = cdn + bufferUri;
   let companionPath = bufferUri;
@@ -73,8 +74,8 @@ test('model catalog shares scoped search, browsing and verified workspace downlo
     glb.writeUInt32LE(16, 20 + padded); glb.writeUInt32LE(0x004e4942, 24 + padded);
     const filename = wrapGlb ? 'Chair.glb' : 'Chair.gltf';
     const main = wrapGlb ? glb : json;
-    if (url.pathname === `/v1/assets/${encodeURIComponent(id)}`) return Response.json({ ...source, license: { name: 'Example catalog license', commercialUse: false } });
-    if (url.pathname === `/v1/assets/${encodeURIComponent(id)}/files`) return Response.json({ id, license: { name: 'Example catalog license', commercialUse: false }, files: [{ filename, url: cdn + filename, sizeBytes: main.length,
+    if (url.pathname === `/v1/assets/${encodeURIComponent(id)}`) return Response.json({ ...source, license: cc0License });
+    if (url.pathname === `/v1/assets/${encodeURIComponent(id)}/files`) return Response.json({ id, license: cc0License, files: [{ filename, url: cdn + filename, sizeBytes: main.length,
       includes: wrapGlb ? [] : [{ path: companionPath, url: fileUrl, sizeBytes: size }] }] });
     if (url.href === cdn + filename) return new Response(main);
     assert.equal(url.href, cdn + 'Chair.bin');
@@ -91,9 +92,11 @@ test('model catalog shares scoped search, browsing and verified workspace downlo
     };
     const post = (action: string, data: object) => local(`${origin}/motion-api/model-catalog/${action}`, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     const { models } = await (await local(`${origin}/motion-api/model-catalog/search?q=wooden%20chair`)).json();
-    assert.deepEqual(models.map((row: any) => [row.id, row.downloadable]), [[id, true], ['grab3d:chair', false]]);
-    assert.equal(models[0].sourceUrl, source.url);
-    assert.equal(models[0].license, 'CC0');
+    assert.deepEqual(models.map((row: any) => [row.id, row.downloadable]), [['grab3d:chair', false], [id, true]]);
+    const ph = models.find((row: any) => row.id === id)!;
+    assert.equal(ph.sourceUrl, source.url);
+    assert.equal(ph.license, 'CC0');
+    assert.equal(ph.licenseClass, 'cc0');
     const home = (await (await local(`${origin}/motion-api/model-catalog/search?q=%20`)).json()).models;
     // Online home pages keep the live provider order and count verbatim; built-in kits are the offline fallback.
     assert.deepEqual(home.map((row: any) => row.title), ['plant', 'building', 'character', 'Chair']);
@@ -122,7 +125,9 @@ test('model catalog shares scoped search, browsing and verified workspace downlo
     const provenance = JSON.parse(await readFile(path.join(workspace, path.dirname(acquired.artifact.filePath), 'provenance.json'), 'utf8'));
     assert.equal(provenance.id, id);
     assert.equal(provenance.sourceUrl, source.url);
-    assert.deepEqual(provenance.license, { name: 'Example catalog license', commercialUse: false });
+    assert.deepEqual(provenance.license, cc0License);
+    assert.equal(provenance.licenseClass, 'cc0');
+    assert.match(provenance.attributionText, /CC0/);
     const before = await readdir(workspace);
     await assert.rejects(chats.acquireModel(chat.id, 'https://example.test/Chair.gltf'), /downloadable catalog model/);
     fileUrl = 'http://127.0.0.1/Chair.bin';
@@ -184,7 +189,7 @@ test('2D searches keep free source links, verify single original PNGs and scope 
     assert.equal(url.pathname, '/v1/search');
     const kind = url.searchParams.get('type');
     assert.equal(url.searchParams.get('free'), 'true');
-    assert.equal(url.searchParams.get('downloadable'), kind === 'model' ? 'true' : null);
+    assert.equal(url.searchParams.get('downloadable'), null);
     searches.push(`${url.searchParams.get('q')}/${kind}`);
     return Response.json({ results: kind === 'ui' ? [kenney, kenney, itch, { ...itch, url: 'https://other.itch.io/icons' }, { ...kenney, price: { free: false } }] : kind === 'sprite' ? [archive, oga, { ...oga, id: 'opengameart:paid', url: 'https://opengameart.org/content/paid', price: { free: false } }] : [] });
   });
@@ -194,10 +199,13 @@ test('2D searches keep free source links, verify single original PNGs and scope 
   const [first, second, three] = await Promise.all([searchModels('forest', '2d'), searchModels('forest', '2d'), searchModels('forest')]);
   assert.deepEqual(first, second);
   assert.deepEqual(three.models.map(row => row.id), ['opengame-kits:nature/alpine_pine']);
-  assert.deepEqual(first.models.map(row => [row.id, row.downloadable]), [[id, true], [archive.id, false], [kenney.id, false], [itch.id, false]]);
-  assert.equal(first.models[0].author, detail.author);
-  assert.equal(first.models[0].dimension, '2d');
-  assert.equal(first.models[0].license, license.name);
+  assert.deepEqual(first.models.map(row => [row.id, row.downloadable]), [[archive.id, false], [kenney.id, false], [id, true], [itch.id, false]]);
+  const verified = first.models.find(row => row.id === id)!;
+  assert.equal(verified.author, detail.author);
+  assert.equal(verified.dimension, '2d');
+  assert.equal(verified.license, license.name);
+  assert.equal(verified.licenseClass, 'attribution');
+  assert.equal(verified.adoptionPolicy, 'confirm');
   await searchModels('forest', '2d');
   await searchModels('hero sprite', '2d');
   await searchModels('health UI', '2d');
@@ -205,7 +213,7 @@ test('2D searches keep free source links, verify single original PNGs and scope 
   assert.deepEqual(searches.sort(), ['forest/model', 'forest/sprite', 'forest/ui', 'hero sprite/sprite', 'health UI/ui', 'sprite/sprite', 'tileset/sprite', 'effects/sprite', 'icons/ui'].sort());
   const chats = superAgentConversations(store);
   const chat = await chats.create();
-  const artifact = (await chats.acquireModel(chat.id, id)).artifact;
+  const artifact = (await chats.acquireModel(chat.id, id, { licenseAcknowledged: true })).artifact;
   assert.equal(artifact.kind, 'workspace-file');
   assert.equal(artifact.rootKey, `workspace:${chat.id}`);
   assert.match(artifact.filePath!, /dungeon_tiles_0\.png$/);
@@ -220,14 +228,14 @@ test('2D searches keep free source links, verify single original PNGs and scope 
   await assert.rejects(chats.acquireModel(chat.id, kenney.id), /Choose a downloadable/);
   for (const change of [{ id: 'opengameart:other' }, { price: { free: false } }, { type: 'model' }, { files: [file, file] }, { files: [{ ...file, url: oga.thumbnailUrl }] }, { files: [{ ...file, url: 'https://untrusted.example/a.png' }] }, { files: [{ ...file, sizeBytes: 50_000_000 }] }]) {
     manifest = { ...detail, ...change };
-    await assert.rejects(chats.acquireModel(chat.id, id), /PNG/);
+    await assert.rejects(chats.acquireModel(chat.id, id, { licenseAcknowledged: true }), /PNG/);
   }
   assert.equal(downloads, 1);
   manifest = detail;
   image = Buffer.alloc(png.length);
-  await assert.rejects(chats.acquireModel(chat.id, id), /texture/);
+  await assert.rejects(chats.acquireModel(chat.id, id, { licenseAcknowledged: true }), /texture/);
   image = png.subarray(0, -1);
-  await assert.rejects(chats.acquireModel(chat.id, id), /Incomplete PNG/);
+  await assert.rejects(chats.acquireModel(chat.id, id, { licenseAcknowledged: true }), /Incomplete PNG/);
 }, false));
 
 test('direct GLBs verify provider metadata, enforce transfer limits and record only stable provenance', t => fixture(async store => {
@@ -279,7 +287,12 @@ test('direct GLBs verify provider metadata, enforce transfer limits and record o
     assert.equal(downloads, before + 1);
     const target = path.join(workspace, first.artifact.filePath!);
     assert.deepEqual(await readFile(target), glb);
-    assert.deepEqual(JSON.parse(await readFile(path.join(path.dirname(target), 'provenance.json'), 'utf8')), {
+    const provenance = JSON.parse(await readFile(path.join(path.dirname(target), 'provenance.json'), 'utf8'));
+    assert.equal(provenance.licenseClass, 'cc0');
+    assert.ok(provenance.attributionText.includes('CC0'));
+    delete provenance.attributionText;
+    delete provenance.licenseClass;
+    assert.deepEqual(provenance, {
       id, provider, author: 'Artist', sourceUrl, license, files: [{ path: path.basename(target), url: cdn, sizeBytes: glb.length }],
     });
     assert.equal((await chats.acquireModel(chat.id, id)).artifact.filePath, first.artifact.filePath);

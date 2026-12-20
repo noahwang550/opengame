@@ -2,7 +2,7 @@
 
 # 2D Sprite Animation (Video-to-Spritesheet Pipeline)
 
-Use for animated 2D characters, objects, and effects. Embed the game's pinned English style prefix in every prompt; discover live image/video/background-removal capabilities first (`openmotion_capability_discover` / `openmotion_media_use`).
+Use for animated 2D characters, objects, and effects. Follow the free-first asset decision order before generation: prefer a licensed 2D pack matching the art contract (projection, grid/scale, palette, frames) that is directly importable or confirmed once; when no candidate fits, use the generation routes below. Embed the game's pinned English style prefix in every prompt; discover live image/video/background-removal capabilities first only when generation is chosen (`openmotion_capability_discover` / `openmotion_media_use`).
 
 **Why video → frames:** Generating independent frames per pose causes silhouette drift ("boiling"). Animating ONE approved key-pose image with a first-frame video model preserves character identity across frames.
 
@@ -10,6 +10,7 @@ Use for animated 2D characters, objects, and effects. Embed the game's pinned En
 
 | Available Capabilities | Route |
 |---|---|
+| Free 2D pack fits the art contract | Use it first: server-gated CC0 packs may auto-adopt silently; other licenses need one batch confirmation; verify frames/grid in the real game before any polish pass |
 | Image + first-frame video models live | Full key-pose → video → frame extraction → alpha → grid pipeline below |
 | Image model only (or short fast-turnaround sprites) | Generate 2–4 key poses (idle, action peak, hit) as edits referencing the same source sprite (`remove-background` or native `background:"transparent"`), then tween/squash/flip in code |
 | No media model / declined | Code-drawn Canvas/SVG sprites + procedural motion |

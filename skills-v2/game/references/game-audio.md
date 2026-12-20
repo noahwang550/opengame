@@ -2,11 +2,11 @@
 
 # Game Audio
 
-Every playable game needs responsive SFX **and** a looping BGM bed (unless silence is explicitly requested). Generate music, voice, and signature SFX through live media capabilities (`music`, `speech`, `sound-effects`) when usable; synthesize instant UI/micro-SFX (and offline BGM/SFX fallbacks) in Web Audio.
+Every playable game needs responsive SFX **and** a looping BGM bed (unless silence is explicitly requested). Audio follows the shared free-first asset decision order: generation (when needed and permitted), curated CC0 packs from the in-app audio catalog, or procedural Web Audio. There is no live external audio search. Generate music, voice, and signature SFX through live media capabilities (`music`, `speech`, `sound-effects`) when usable; synthesize instant UI/micro-SFX (and offline BGM/SFX fallbacks) in Web Audio.
 
 ## 1. Live Discovery & Routing
 
-Discover live audio capabilities and models first (filtering by `modality: "audio"`), using only live-returned model IDs, parameters, and quotes (check each capability's `mode` — `"text-to-audio"` vs `"text-to-speech"` — and never hardcode or guess model IDs from vendor names):
+When generation is chosen for audio, discover live audio capabilities and models first (filtering by `modality: "audio"`), using only live-returned model IDs, parameters, and quotes (check each capability's `mode` — `"text-to-audio"` vs `"text-to-speech"` — and never hardcode or guess model IDs from vendor names):
 
 | Need | Capability (When Live) | Key Rules |
 |---|---|---|

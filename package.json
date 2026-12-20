@@ -43,6 +43,8 @@
     "templates:sdk:check": "node --experimental-strip-types scripts/check-game-template-sdk.ts",
     "templates:export": "node --experimental-strip-types scripts/template-library.ts export",
     "templates:manifest": "node --experimental-strip-types scripts/template-library.ts manifest",
+    "resources:check": "node --experimental-strip-types scripts/validate-free-resources.ts",
+    "resources:version": "node --experimental-strip-types scripts/validate-free-resources.ts --update-version",
     "media:pull": "node --experimental-strip-types scripts/repository-media.ts",
     "design:dev": "node packages/design-system/workbench/server.js",
     "design:test": "node --test packages/design-system/workbench/*.test.js",

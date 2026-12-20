@@ -355,7 +355,9 @@ it('opens the catalog from a new tab and renders an Agent search with source-onl
   await act(async () => findButton('Retry').click());
   expect(container.querySelector<HTMLInputElement>('.om-model-catalog input')?.value).toBe('oak tree');
   expect(container.querySelector('.om-model-credit a')?.getAttribute('href')).toBe('https://example.org/trees');
-  expect(findButton('Use in chat').disabled).toBe(true);
+  expect(findButton('Use in chat')).toBeUndefined();
+  expect(findButton('How to get it')).toBeTruthy();
+  expect(container.querySelector('.om-model-actions a')?.getAttribute('href')).toBe('https://example.org/trees');
   expect(container.textContent).toContain('License not specified');
   expect(container.querySelectorAll('.om-model-grid button')).toHaveLength(2);
   await act(async () => findButton('Add to workspace').click());

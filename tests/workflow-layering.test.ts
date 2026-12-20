@@ -428,13 +428,15 @@ test('surgical editing, readable source formatting and template adaptation stay 
   assert.match(adaptation.content, /Narration\/TTS precedence/);
 });
 
-test('openmotion-game prioritizes multimodal discovery, 3-view->3D slot, and mandatory sign-in/subscription onboarding', async () => {
+test('openmotion-game prioritizes the free-first asset order, 3-view->3D slot, and non-blocking upgrade handling', async () => {
   const { gameAssetInstructions } = await import('../shared/game-contract.ts');
   const gameStart = await getWorkflow('start', 'game');
-  const discoverIndex = gameStart.content.indexOf('Discover live capabilities first');
-  const recoveryIndex = gameStart.content.indexOf('Unavailable, plan-gated, or low-balance recovery');
-  assert.ok(discoverIndex > 0, 'openmotion-game SKILL.md must start multimodal routing with live capability discovery');
-  assert.ok(recoveryIndex > discoverIndex, 'unavailable/plan-gated recovery must follow live capability discovery');
+  const freeFirstIndex = gameStart.content.indexOf('Free-first');
+  const discoverIndex = gameStart.content.toLowerCase().indexOf('discover live capabilities first');
+  const recoveryIndex = gameStart.content.indexOf('Blocked generation');
+  assert.ok(freeFirstIndex > 0, 'openmotion-game SKILL.md must start asset routing with the free-first path');
+  assert.ok(discoverIndex > freeFirstIndex, 'openmotion-game SKILL.md must run live capability discovery only after the free-first path when generation is needed');
+  assert.ok(recoveryIndex > discoverIndex, 'blocked-generation recovery must follow live capability discovery');
   assert.doesNotMatch(gameStart.content, /Pure-code & Playable Ad boundary/);
   assert.doesNotMatch(gameStart.content, /no-nag setup boundary/);
   assert.doesNotMatch(gameStart.content, /ignore `settingsHandoff`/);
@@ -443,7 +445,7 @@ test('openmotion-game prioritizes multimodal discovery, 3-view->3D slot, and man
   assert.match(gameStart.content, /agent_media_upgrade_free[\s\S]*agent_media_upgrade_go[\s\S]*\*\*must\*\* call `openmotion_open_preview`/);
   assert.doesNotMatch(gameStart.content, /build a playable code-placeholder prototype first/i);
   assert.doesNotMatch(gameStart.content, /Two clear pause choices/i);
-  assert.match(gameStart.content, /Do \*\*not\*\* proactively offer or fall back to code-placeholder assets to bypass official multimodal generation/i);
+  assert.match(gameStart.content, /deliver them first and keep the upgrade note non-blocking/i);
   assert.match(gameStart.content, /\*\*Audio & BGM\*\*[\s\S]*game-audio\.md/);
   assert.match(gameStart.content, /BGM-only generation does not upgrade/);
 
@@ -452,7 +454,11 @@ test('openmotion-game prioritizes multimodal discovery, 3-view->3D slot, and man
   assert.doesNotMatch(gameAssetInstructions, /do not call (?:openmotion_open_preview|opendesign_present)/);
   assert.doesNotMatch(gameAssetInstructions, /build a playable code-placeholder prototype first/i);
   assert.doesNotMatch(gameAssetInstructions, /Pause in one turn with two clear choices/i);
-  assert.match(gameAssetInstructions, /do not proactively offer or fall back to code-placeholder assets to bypass official multimodal generation/i);
+  assert.match(gameAssetInstructions, /mention upgrade only as a non-blocking option/i);
+  assert.match(gameAssetInstructions, /Free-first path/);
+  assert.match(gameAssetInstructions, /6-line art contract/);
+  assert.match(gameAssetInstructions, />=7\/10/);
+  assert.match(gameAssetInstructions, /ONE batch confirmation/);
   assert.match(gameAssetInstructions, /read-only live capability discovery first/);
   assert.match(gameAssetInstructions, /orthographic 3-view turnaround images into Image-to-3D/);
   assert.match(gameAssetInstructions, /agent_media_signed_out.*MUST call opendesign_present/);
@@ -600,7 +606,7 @@ test('openmotion-game prioritizes multimodal discovery, 3-view->3D slot, and man
   assert.match(playable.content, /non-binding/);
   assert.match(gameStart.content, /Publish-safe media[\s\S]*startsWith\('\/'\)/);
   assert.match(gameStart.content, /never `<form>` `submit`/);
-  assert.match(gameStart.content, /original\/local art.*still uses multimodal generation/i);
+  assert.match(gameStart.content, /Free-first asset routing/);
   assert.match(gameStart.content, /new Image\(\)/);
   assert.match(gameStart.content, /never finish in `draft`\/`building`/);
   assert.doesNotMatch(gameStart.content, /seedream-5\.0-flash|gpt-image-2\.6-flare/);
@@ -608,7 +614,7 @@ test('openmotion-game prioritizes multimodal discovery, 3-view->3D slot, and man
   const gameGates = await getWorkflow('gates', 'game');
   assert.match(gameGates.content, />=\s*5`?\s*generated visual\/3D assets/);
   assert.doesNotMatch(gameGates.content, /\b4\+\s*generated/);
-  assert.match(gameAssetInstructions, /3–4 cohesive visuals/);
+  assert.match(gameAssetInstructions, /art-contract match/);
   assert.doesNotMatch(gameAssetInstructions, /1–2 focal images/);
   assert.match(gameAssetInstructions, /startsWith\("\/"\)/);
 

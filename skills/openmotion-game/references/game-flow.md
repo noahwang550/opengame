@@ -24,6 +24,7 @@ A game is a local HTML/ESM project under workspace `games/<id>/`. HTTP and MCP o
 | `index.html`, `client.js`, `style.css`, `src/*.js` | Presentation, inputs, modular game code | Yes (UTF-8 text only, ≤ 8 MiB/batch) |
 | `logic.js` | Optional deterministic 6-export rule module (`meta`, `setup`, `validateAction`, `applyAction`, `isGameOver`, `viewFor`, plus optional `referenceRoute`, `summarize`) | Yes |
 | `design/plan.md`, `design/assets.csv` (optional `design/*.md`) | Compact Full Track brief/manifest (skipped on Fast Track; excluded from publish/export) | Yes |
+| `asset-credits.json` | Server-maintained runtime provenance ledger for acquired external assets (receipt, SHA-256, license, attribution); included in zip/cloud_web exports as `credits.json` | Server-managed |
 | `kits/`, `vendor/`, `characters/`, `assets/` | Explicitly installed runtime kits & local media (preserve licenses) | Install kits server-side (`runtimeKits` / `game-kit:<id>`); never base64 binaries |
 | `assets-raw/` | Optional 4K raw masters/working files (excluded from publish/export) | Local files only |
 | `game.json`, `trailer/` | Service-owned metadata & trailer outputs | Never via `write_files` |

@@ -2815,7 +2815,7 @@ export async function assetManage(
   }
   if (args.action === 'search_models') {
     const { searchModels } = await import('./model-catalog.ts');
-    return searchModels(args.query, args.dimension, args.cursor);
+    return searchModels(args.query, args.dimension, args.cursor, args.locale, args.provider ? { provider: args.provider } : undefined);
   }
   if (args.action === 'acquire_model' && isGameRuntimeKitCatalogId(args.id)) {
     const projectId = typeof args.projectId === 'string' && args.projectId.trim() ? args.projectId.trim() : undefined;
@@ -2829,11 +2829,22 @@ export async function assetManage(
     const { gameProjectsFor } = await import('../game-projects.ts');
     return gameProjectsFor((store.workspaceStore ?? store).directory).installRuntimeKits(projectId, [args.id]);
   }
+  if (args.action === 'acquire_model' && typeof args.projectId === 'string' && args.projectId.trim() && !args.conversationId) {
+    const { importCatalogAssetToGame } = await import('./model-catalog.ts');
+    return importCatalogAssetToGame(store, {
+      projectId: args.projectId.trim(),
+      catalogId: args.id ?? args.catalogId,
+      options: {
+        licenseAcknowledged: args.licenseAcknowledged === true || args.params?.licenseAcknowledged === true,
+        nonCommercialAcknowledged: args.nonCommercialAcknowledged === true || args.params?.nonCommercialAcknowledged === true,
+      },
+    });
+  }
   if (['present_asset', 'browse_models', 'acquire_model'].includes(args.action)) {
     const { superAgentConversations } = await import('./super-agent.ts');
     const conversations = superAgentConversations(store, tracking);
     if (args.action === 'browse_models') return conversations.openModelCatalog(args.conversationId, args.query, args.dimension);
-    if (args.action === 'acquire_model') return conversations.acquireModel(args.conversationId, args.id);
+    if (args.action === 'acquire_model') return conversations.acquireModel(args.conversationId, args.id, { licenseAcknowledged: args.licenseAcknowledged === true || args.params?.licenseAcknowledged === true, nonCommercialAcknowledged: args.nonCommercialAcknowledged === true || args.params?.nonCommercialAcknowledged === true });
     return conversations.presentAsset(args.conversationId, args);
   }
   if (['list', 'get', 'read', 'import', 'update', 'import_to_project'].includes(args.action)) {
