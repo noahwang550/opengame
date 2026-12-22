@@ -83,6 +83,56 @@ describe('Playgama publishing', () => {
     }
   });
 
+  it('adds readable credits files at the Playgama zip root and replaces the raw ledger', async () => {
+    const files: Record<string, string> = {
+      'index.html': '<!DOCTYPE html><html><head><title>Credit Game</title></head><body><script src="./app.js"></script></body></html>',
+      'app.js': 'window.OpenDesignGameSDK?.ads?.showInterstitial("game_over");',
+      'asset-credits.json': JSON.stringify({
+        schemaVersion: 1,
+        updatedAt: new Date(0).toISOString(),
+        assets: [{
+          file: 'assets/ccby_hero.png',
+          sha256: 'a'.repeat(64),
+          origin: 'external-attributed',
+          title: 'CC-BY Hero',
+          author: 'Example Artist',
+          sourceUrl: 'https://opengameart.org/content/ccby-hero',
+          catalogId: 'opengameart:ccby-hero',
+          license: { name: 'CC-BY-3.0', url: 'https://creativecommons.org/licenses/by/3.0/', attributionRequired: true },
+          modifications: ['Recolored for night level'],
+        }],
+      }),
+    };
+    const fetchMock: typeof fetch = async input => {
+      const url = String(input);
+      if (url.endsWith('/files')) return new Response(JSON.stringify({ files: Object.keys(files).map(path => ({ path })) }));
+      const rel = decodeURIComponent(url.split('/play/')[1] ?? '');
+      return rel in files ? new Response(files[rel]) : new Response('', { status: 404 });
+    };
+
+    const pkg = await buildPlatformPackage('g-pg-credits', 'playgama', 'credit-game', fetchMock);
+    expect(pkg.checks.some(check => check.tone === 'fail')).toBe(false);
+    expect(pkg.checks.find(check => check.label === 'External resources')?.tone).toBe('ok');
+    const entries = readZipEntries(new Uint8Array(await pkg.blob.arrayBuffer()));
+    expect(entries.has('asset-credits.json')).toBe(false);
+    expect(entries.has('credits.json')).toBe(true);
+    expect(entries.has('credits.html')).toBe(true);
+    expect(entries.get('index.html')).toContain('href="./credits.html"');
+    const credits = JSON.parse(entries.get('credits.json')!);
+    expect(credits.assets[0]).toMatchObject({
+      title: 'CC-BY Hero',
+      author: 'Example Artist',
+      sourceUrl: 'https://opengameart.org/content/ccby-hero',
+      license: { name: 'CC-BY-3.0', url: 'https://creativecommons.org/licenses/by/3.0/' },
+      modifications: ['Recolored for night level'],
+    });
+    const creditsHtml = entries.get('credits.html')!;
+    expect(creditsHtml).toContain('CC-BY Hero');
+    expect(creditsHtml).toContain('Example Artist');
+    expect(creditsHtml).toContain('https://creativecommons.org/licenses/by/3.0/');
+    expect(creditsHtml).toContain('Changes:');
+  });
+
   it('flags non-ASCII filenames, disallowed external hosts, and missing ad hooks', async () => {
     const files: Record<string, string> = {
       'index.html': '<!DOCTYPE html><html><head><title>Bad</title></head><body><script src="https://evil.cdn.example/bad.js"></script></body></html>',

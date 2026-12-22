@@ -44,9 +44,10 @@
 - 结果：后端 `exportChannel` TapTap 分支与 Studio 原始 TapTap 打包均复用 `shared/game-credits.ts`，在单一顶层文件夹内输出 `credits.json`、`credits.html` 并由 `index.html` 链接可达，且不再打包原始 `asset-credits.json`；无外部素材项目不新增署名文件。新增后端与 Studio 单测通过，`taptapExportE2e`、Playgama 导出测试、`npm run typecheck:studio`、`npm run check` 均通过。
 
 ### A02 Playgama 导出席名载体
-- 状态：[ ] 待做 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无
+- 状态：[x] 已完成 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无
 - 做什么：为 Playgama 导出格式接入署名载体；遵守 `skills/openmotion-game/references/playgama-publish.md` 的根目录 / ASCII 路径等规范。
 - 验收：同 A01 的导出测试要求。
+- 结果：后端 `exportChannel` Playgama 分支与 Studio `preparePlaygamaZipEntries` 复用 `shared/game-credits.ts`，在 zip 根目录输出 `credits.json`、`credits.html` 并由 `index.html` 链接可达，过滤原始 `asset-credits.json`；Playgama 外部资源扫描将 `credits.html` 中的署名来源/许可 `<a href>` 视为文档导航而非资源加载，`external_resources` 检查保持通过；ASCII 路径与根目录布局不变，无外部素材项目不新增署名文件。新增后端与 Studio 单测通过，Playgama 导出测试、`npm run typecheck:studio`、`npm run check` 均通过。
 
 ### A03 微信小游戏导出席名载体
 - 状态：[ ] 待做 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无

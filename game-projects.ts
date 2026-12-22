@@ -5128,8 +5128,8 @@ server.listen(port, '127.0.0.1', () => {
           ? await this.shelfArchiveEntries(projectId, stagingMaxBytes, undefined, selected)
           : await this.localArchiveEntries(id, dir, stagingMaxBytes, { includeSocialMeta: format !== 'playgama' });
         staged = entries.map(({ name, data }) => ({ path: name, data }));
-        if (format === 'taptap') {
-          // TapTap H5 ships the same readable credit carrier as zip/cloud_web exports.
+        if (format === 'taptap' || format === 'playgama') {
+          // TapTap H5 and Playgama ship the same readable credit carrier as zip/cloud_web exports.
           const ledger = await this.readGameAssetCreditsLedger(id);
           staged = this.applyExportCreditsToEntries(
             staged.map(item => ({ name: item.path, data: item.data })),

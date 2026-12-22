@@ -43,7 +43,7 @@
 
 ### A 组 · 免费外部素材优先（P1 后续，A01–A24）
 - [x] A01 TapTap H5 导出席名载体
-- [ ] A02 Playgama 导出席名载体
+- [x] A02 Playgama 导出席名载体
 - [ ] A03 微信小游戏导出席名载体
 - [ ] A04 OpenPaaS 导出席名载体
 - [ ] A05 抖音小游戏导出席名载体
@@ -137,6 +137,7 @@
 ---
 
 ## 四、更新记录
+- 2026-12-23：完成 A02 Playgama 导出席名载体：后端 `exportChannel` Playgama 分支与 Studio Playgama 打包复用 `shared/game-credits.ts`，zip 根目录输出 `credits.json` / `credits.html` 且 `index.html` 可达，过滤原始 `asset-credits.json`，外部资源扫描忽略 `credits.html` 中的署名文档链接；新增 CC-BY 与无外部素材后端单测及 Studio 打包单测，Playgama 导出测试、`npm run typecheck:studio`、`npm run check` 通过。
 - 2026-12-23：完成 A01 TapTap H5 导出席名载体：后端 `exportChannel` TapTap 分支与 Studio 原始 TapTap 打包复用 `shared/game-credits.ts`，包内单一顶层文件夹含 `credits.json` / `credits.html` 且 `index.html` 可达，并过滤原始 `asset-credits.json`；新增 CC-BY 与无外部素材单测，TapTap 相关测试、`npm run typecheck:studio`、`npm run check` 通过。
 
 - 2026-12-23：完成 C08 Git LFS 状态误报修复：本地 `.git/config` 的 `filter.lfs.smudge` / `filter.lfs.process` 带 `--skip`，与系统 gitconfig 标准 `git-lfs` filter 冲突；用 `git lfs install --local` 归一化本地 filter（`.lfsconfig` 已含 `fetchexclude = *`，仍不自动下载），未改任何图片内容。验证：`git status --short` 多次运行均为 0 行、`touch` 后复查仍干净、样本 clean 哈希与 HEAD 一致、`git lfs ls-files` 正常（1221 项）；仅本地 git 配置修复，无需提交代码。

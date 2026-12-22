@@ -447,7 +447,11 @@ export function findPlaygamaExternalHosts(entries: ReadonlyArray<{ name: string;
     if (!/\.(?:html?|css|m?js|cjs)$/i.test(name)) continue;
 
     if (/\.html?$/i.test(name)) {
-      const masked = maskNonExecutableHtml(entry.content);
+      const maskedBase = maskNonExecutableHtml(entry.content);
+      // Attribution links in the generated credits page are navigation, not resource loads.
+      const masked = /^credits\.html?$/i.test(name)
+        ? maskedBase.replace(/<a\b[^>]*>/gi, '<a>')
+        : maskedBase;
       for (const match of masked.matchAll(/(?:^|[\s/])(?:src|href|poster|action|data)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>"']+))/gi)) {
         const raw = (match[1] ?? match[2] ?? match[3] ?? '').trim();
         if (/^(?:https?:)?\/\//i.test(raw)) recordExternalHost(raw, allowedExact, hosts);

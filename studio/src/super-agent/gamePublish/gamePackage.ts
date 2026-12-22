@@ -1691,7 +1691,7 @@ function preparePlaygamaZipEntries(
   extraFiles: ReadonlyMap<string, Uint8Array | string>,
   metadata?: { gameId?: string; placements?: readonly GameAdPlacement[] } | Record<string, unknown>,
 ): { html: string; entries: Array<{ name: string; data: Uint8Array | string }>; meta: PlaygamaZipMeta } {
-  const html = injectPlaygamaBridgeHtml(stripPlaygamaExternalSocialMeta(rawHtml));
+  let html = injectPlaygamaBridgeHtml(stripPlaygamaExternalSocialMeta(rawHtml));
   const entries: Array<{ name: string; data: Uint8Array | string }> = [{ name: 'index.html', data: html }];
   const decoder = new TextDecoder('utf-8');
   const adSources: string[] = [html];
@@ -1700,9 +1700,14 @@ function preparePlaygamaZipEntries(
   let configValid = true;
   let hasAdapter = false;
   let embeddedGameMeta: unknown;
+  let ledgerText: string | undefined;
 
   for (const [rel, raw] of extraFiles) {
     if (rel === 'index.html') continue;
+    if (rel === GAME_ASSET_CREDITS_FILE) {
+      ledgerText = typeof raw === 'string' ? raw : decoder.decode(raw);
+      continue;
+    }
     entries.push({ name: rel, data: raw });
     if (rel === PLAYGAMA_BRIDGE_CONFIG_FILE) {
       hasConfig = true;
@@ -1720,6 +1725,20 @@ function preparePlaygamaZipEntries(
       const decoded = typeof raw === 'string' ? raw : decoder.decode(raw);
       adSources.push(decoded);
       textEntries.push({ name: rel, content: decoded });
+    }
+  }
+
+  if (ledgerText !== undefined && !entries.some(entry => entry.name === 'credits.json')) {
+    const ledger = parseGameAssetCredits(ledgerText);
+    if (ledger.assets.length > 0) {
+      const credits = buildExportCredits(ledger);
+      html = injectCreditsLink(html);
+      entries[0] = { name: 'index.html', data: html };
+      adSources[0] = html;
+      textEntries[0] = { name: 'index.html', content: html };
+      entries.push({ name: 'credits.json', data: credits.creditsJson });
+      entries.push({ name: 'credits.html', data: credits.creditsHtml });
+      textEntries.push({ name: 'credits.html', content: credits.creditsHtml });
     }
   }
 
