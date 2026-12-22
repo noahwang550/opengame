@@ -111,7 +111,7 @@
 - [ ] C03 后端 TS 58 个错误：分诊
 - [ ] C04 修复可修的后端 TS 错误
 - [ ] C05 cloud TS 37 个错误：分诊 + 修复可修项
-- [ ] C06 lint 4 个既有错误修复
+- [x] C06 lint 4 个既有错误修复
 - [ ] C07 cloud 测试套件环境相关失败：分诊
 - [ ] C08 Git LFS 状态误报修复
 
@@ -130,7 +130,7 @@
 - [x] C02 `tests/workflow-layering.test.ts` 1 个失败：`/mraidReady && mraidViewable/` 断言对已重构的 PlayableShell 文档失配（既有；已改为直接验证 PlayableShell kit，并修复被遮蔽的 `Publish-safe media` 大小写过期断言）
 - [ ] C03/C04 后端类型检查 `npx tsc --noEmit -p tsconfig.backend.json`：58 个既有错误
 - [ ] C05 `npm run typecheck:cloud`：37 个既有错误
-- [ ] C06 `npm run lint`：4 个既有错误
+- [x] C06 `npm run lint`：4 个既有错误（实际 HEAD 共 73 个诊断，已全部修复；`npm run lint` 通过，含 A25 新增的转义/产品 token 与旧抑制清理）
 - [ ] C07 cloud 测试套件约 39 个环境相关失败（缺私有 SDK / Windows 超时等，与 HEAD 基线一致）
 - [ ] C08 git status 中 `templates/games/**` 的 jpg / webp 显示被修改（Git LFS 状态误报，哈希与 HEAD 一致）
 
@@ -138,6 +138,7 @@
 
 ## 四、更新记录
 
+- 2026-12-23：完成 C06 lint 修复：修复 `ScenarioWorkspaceCloudGuard.test.tsx` 的 `od/no-api-path-literal`（改用 `SCENARIO_PHASE1_CALL_URL`）、`shared/opendesign-kernel-tools.ts` 与 `shared/game-contract.ts` 的多余 `\"` 转义，以及 `shared/game-contract.ts` 新增的 `opengame-kits` 产品 token（文件级精确 `allow`）；并执行 `oxlint --prune-suppressions` 收缩失效抑制。`npm run lint` 通过；相关 5 个测试文件 40 pass / 0 fail。
 - 2026-12-23：完成 C02 `tests/workflow-layering.test.ts` 过期断言修复：PlayableShell 文档断言改为在 mock MRAID 容器上执行真实 `templates/game-kits/arcade-2d/kits/PlayableShell.js` 生命周期并校验文档接线；同时修复被首个失败遮蔽的 `Publish-safe media` 大小写过期断言。`node --experimental-strip-types --test tests/workflow-layering.test.ts` 22 pass / 0 fail。
 - 2026-12-23：完成 A25 内置 Agent 真实会话跳过免费外部素材检索：新增 Game Studio 首个素材动作门（系统提示/Game 隐藏指令/game/start/SKILL/sourcing 参考/工具描述）+ `asset-sourcing.json` 审计记录 + validate 非阻塞警告 + 提示词漂移/审计单测；本地 Studio 新会话同简报复跑确认第 2 个工具为 `opendesign_catalog(models_2d, search)`、首次 file_write 先写 `asset-sourcing.json`，交付《苔原小骑士 Mossbound Knight》；证据存于工作目录外 `opengame-a25-20261222/`。
 - 2026-12-22：完成 A24 真实简报端到端冒烟（免费素材优先流程）：Scripted HTTP/MCP 链路验证搜索先行、Kenney CC0 自动采用、确认前拒绝导入、账本 SHA-256 一致、导出 credits.json/credits.html、playtest 无阻塞错误；真实 Studio 内置 agent 会话跑通但跳过免费素材检索。新增待办 A25–A27（见 `docs/task-breakdown.md`「新增待办（A24 发现）」），证据存于工作目录外临时目录。

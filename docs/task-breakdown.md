@@ -370,9 +370,10 @@
 - 验收：错误数下降或有依据说明。
 
 ### C06 lint 4 个既有错误修复
-- 状态：[ ] 待做 ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
+- 状态：[x] 完成（2026-12-23） ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
 - 做什么：修复 `npm run lint` 的 4 个既有错误（如 `ScenarioWorkspaceCloudGuard.test.tsx` 的 `od/no-api-path-literal` 等）。
 - 验收：`npm run lint` 通过（或仅剩有说明的不可修项）。
+- 结果：实际 `npm run lint` 在 HEAD 暴露 73 个诊断（除 4 个既有错误外，A25 提交新增 `shared/game-contract.ts` 的 66 个 `no-useless-escape` 与 2 个 `od/no-product-token`、`shared/opendesign-kernel-tools.ts` 的 2 个 `no-useless-escape`）。修复：`ScenarioWorkspaceCloudGuard.test.tsx` 改用 `scenarioClient` 导出的 `SCENARIO_PHASE1_CALL_URL`；`opendesign-kernel-tools.ts` 与 `game-contract.ts` 移除模板/字符串中多余 `\"` 转义；`game-contract.ts` 新增 `GAME_KIT_CATALOG_KEY` 并以 `.oxlintrc.json` 文件级 `allow` 精确批准兼容值 `opengame-kits`（非 disable）；运行 `oxlint --prune-suppressions` 收缩已失效的旧抑制条目。`npm run lint`：0 error / 0 warning；`ScenarioWorkspaceCloudGuard.test.tsx`：1 pass；`prompt-policy-drift` / `3d-dynamic-routing-and-budget-guard` / `workflow-layering` / `game-asset-sourcing-audit`：39 pass / 0 fail。
 
 ### C07 cloud 测试套件环境相关失败：分诊
 - 状态：[ ] 待做 ｜ 类型：诊断 ｜ 规模：M ｜ 前置：无

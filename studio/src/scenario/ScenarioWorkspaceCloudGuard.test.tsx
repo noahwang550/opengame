@@ -9,7 +9,7 @@ import { clearIntegrationInfoCache } from '../motion/useIntegrationInfo';
 import { setCachedCloudDisklessMode } from '../utils/cloudRuntime';
 import { clearAdsStudioSeed } from './adsStudioSeed';
 import { ScenarioWorkspace } from './ScenarioWorkspace';
-import { clearScenarioListCache } from './scenarioClient';
+import { clearScenarioListCache, SCENARIO_PHASE1_CALL_URL } from './scenarioClient';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -86,7 +86,7 @@ describe('ScenarioWorkspace cloud Agent handoff guard', () => {
       if (url.includes('/integration')) {
         return new Promise<Response>(() => {});
       }
-      if (url === '/motion-api/phase1/call') {
+      if (url === SCENARIO_PHASE1_CALL_URL) {
         return jsonResponse({ runs: [], run });
       }
       return jsonResponse({ models: [], status: { providers: [] } });
@@ -132,7 +132,7 @@ describe('ScenarioWorkspace cloud Agent handoff guard', () => {
       if (url.includes('/integration')) {
         return jsonResponse({ error: 'offline' }, 503);
       }
-      if (url === '/motion-api/phase1/call') {
+      if (url === SCENARIO_PHASE1_CALL_URL) {
         return jsonResponse({ runs: [], run });
       }
       return jsonResponse({ models: [], status: { providers: [] } });

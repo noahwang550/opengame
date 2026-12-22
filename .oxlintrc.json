@@ -29,6 +29,12 @@
     {
       "files": ["gateway/**", "server.ts"],
       "rules": { "od/no-api-path-literal": "off", "od/no-raw-fetch": "off" }
+    },
+    {
+      "files": ["shared/game-contract.ts"],
+      "rules": {
+        "od/no-product-token": ["error", { "products": ["opengame", "openmotion"], "allow": ["opengame-kits"] }]
+      }
     }
   ]
 }

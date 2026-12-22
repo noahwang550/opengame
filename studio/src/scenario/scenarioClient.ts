@@ -69,12 +69,14 @@ export class ScenarioApiError extends Error {
   }
 }
 
+export const SCENARIO_PHASE1_CALL_URL = `${MOTION_API_BASE}/phase1/call`;
+
 export async function scenarioRequest<T>(command: ScenarioCommand, args: Record<string, unknown> = {}): Promise<T> {
   if (command !== 'catalog' && command !== 'list' && command !== 'get') {
     clearScenarioListCache();
   }
   const accountEpoch = getPrivateCacheEpoch();
-  const response = await fetch(`${MOTION_API_BASE}/phase1/call`, {
+  const response = await fetch(SCENARIO_PHASE1_CALL_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

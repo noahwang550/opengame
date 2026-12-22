@@ -121,7 +121,7 @@ export const OPENDESIGN_KERNEL_TOOLS: readonly KernelToolDefinition[] = [
     name: 'opendesign_catalog',
     title: 'OpenDesign · Catalog',
     description:
-      'Search by kind/studio; get original-game facts via templates with referencePath="original". Search game 2D/3D/textures/audio assets (optional provider filter) and curated free_resources (asset sites, tools, code packs, engines, publishing, references). Read workflows at opendesign://workflow/*. Cite community sourceUrl, treat earnings as claims, keep art original. For a new game, the first asset action is a free catalog search (models_2d|models_3d|textures, action=\"search\") before procedural art; record the art contract and search decision in asset-sourcing.json (or explicit skip).',
+      'Search by kind/studio; get original-game facts via templates with referencePath="original". Search game 2D/3D/textures/audio assets (optional provider filter) and curated free_resources (asset sites, tools, code packs, engines, publishing, references). Read workflows at opendesign://workflow/*. Cite community sourceUrl, treat earnings as claims, keep art original. For a new game, the first asset action is a free catalog search (models_2d|models_3d|textures, action="search") before procedural art; record the art contract and search decision in asset-sourcing.json (or explicit skip).',
     inputSchema: obj(
       {
         kind: { enum: ['templates', 'skills', 'design_systems', ...Object.keys(gameAssetCatalogDimensions), 'free_resources', 'workflows', 'community'] },
