@@ -113,7 +113,7 @@
 - [ ] C05 cloud TS 37 个错误：分诊 + 修复可修项
 - [x] C06 lint 4 个既有错误修复
 - [ ] C07 cloud 测试套件环境相关失败：分诊
-- [ ] C08 Git LFS 状态误报修复
+- [x] C08 Git LFS 状态误报修复
 
 ### D 组 · 其它待办 / 待 owner 决定（D01–D04）
 - [x] 本轮改动已提交并推送到 origin/main（`noahwang550/opengame`）；owner 2026-12-20 指示：以后每次更新完成验证后自动提交并推送
@@ -132,11 +132,13 @@
 - [ ] C05 `npm run typecheck:cloud`：37 个既有错误
 - [x] C06 `npm run lint`：4 个既有错误（实际 HEAD 共 73 个诊断，已全部修复；`npm run lint` 通过，含 A25 新增的转义/产品 token 与旧抑制清理）
 - [ ] C07 cloud 测试套件约 39 个环境相关失败（缺私有 SDK / Windows 超时等，与 HEAD 基线一致）
-- [ ] C08 git status 中 `templates/games/**` 的 jpg / webp 显示被修改（Git LFS 状态误报，哈希与 HEAD 一致）
+- [x] C08 git status 中 `templates/games/**` 的 jpg / webp 显示被修改（Git LFS 状态误报，哈希与 HEAD 一致）：本地 `filter.lfs.*` 的 `--skip` 覆盖与系统 gitconfig 冲突，已 `git lfs install --local` 归一化为标准 filter；`.lfsconfig` 的 `fetchexclude = *` 保留，不自动下载；图片未改动，`git status` 稳定干净
 
 ---
 
 ## 四、更新记录
+
+- 2026-12-23：完成 C08 Git LFS 状态误报修复：本地 `.git/config` 的 `filter.lfs.smudge` / `filter.lfs.process` 带 `--skip`，与系统 gitconfig 标准 `git-lfs` filter 冲突；用 `git lfs install --local` 归一化本地 filter（`.lfsconfig` 已含 `fetchexclude = *`，仍不自动下载），未改任何图片内容。验证：`git status --short` 多次运行均为 0 行、`touch` 后复查仍干净、样本 clean 哈希与 HEAD 一致、`git lfs ls-files` 正常（1221 项）；仅本地 git 配置修复，无需提交代码。
 
 - 2026-12-23：完成 C06 lint 修复：修复 `ScenarioWorkspaceCloudGuard.test.tsx` 的 `od/no-api-path-literal`（改用 `SCENARIO_PHASE1_CALL_URL`）、`shared/opendesign-kernel-tools.ts` 与 `shared/game-contract.ts` 的多余 `\"` 转义，以及 `shared/game-contract.ts` 新增的 `opengame-kits` 产品 token（文件级精确 `allow`）；并执行 `oxlint --prune-suppressions` 收缩失效抑制。`npm run lint` 通过；相关 5 个测试文件 40 pass / 0 fail。
 - 2026-12-23：完成 C02 `tests/workflow-layering.test.ts` 过期断言修复：PlayableShell 文档断言改为在 mock MRAID 容器上执行真实 `templates/game-kits/arcade-2d/kits/PlayableShell.js` 生命周期并校验文档接线；同时修复被首个失败遮蔽的 `Publish-safe media` 大小写过期断言。`node --experimental-strip-types --test tests/workflow-layering.test.ts` 22 pass / 0 fail。

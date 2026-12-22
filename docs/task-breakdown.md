@@ -381,9 +381,10 @@
 - 验收：分诊清单 + 修复结果。
 
 ### C08 Git LFS 状态误报修复
-- 状态：[ ] 待做 ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
+- 状态：[x] 完成（2026-12-23） ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
 - 做什么：排查 `git status` 中 `templates/games/**` 的 jpg/webp 被标为 modified 的原因（LFS smudge/clean 配置、stat 缓存等），修复或给出明确处理方式；不动真实图片内容。
 - 验收：`git status` 干净或说明原因与方案。
+- 结果：根因为本地 `.git/config` 的 `filter.lfs.smudge` / `filter.lfs.process` 带 `--skip`，与系统 gitconfig 的标准 `git-lfs` filter 配置冲突（工作区同时存在 pointer 与 31 个已物化实文件）。已用 `git lfs install --local` 将本地 filter 归一化为标准 `smudge -- %f` / `filter-process`；仓库 `.lfsconfig` 已设 `fetchexclude = *`，仍不会自动下载 LFS 对象。未改动任何图片内容；本地 git 配置修复无需提交。验证：`git status --short` 连续 4 次 0 行，`touch` 已物化/pointer 样本后仍 0 行；样本 `git hash-object`（clean）与 HEAD blob 一致；`git lfs ls-files` 正常（1221 项）。
 
 ---
 
