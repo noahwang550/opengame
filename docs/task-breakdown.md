@@ -157,9 +157,10 @@
 - 验收：组件测试 + i18n 检查。
 
 ### A24 真实简报端到端冒烟（免费素材优先）
-- 状态：[ ] 待做 ｜ 类型：验证 ｜ 规模：S ｜ 前置：无
+- 状态：[x] 已完成（2026-12-22） ｜ 类型：验证 ｜ 规模：S ｜ 前置：无
 - 做什么：在本地 Studio（http://localhost:4173/game）用真实简报（如「像素风平台跳跃，要有主角、敌人和草地贴图」）走一遍新流程：搜索先行 → 候选 → Kenney 2D 适配器 / auto_adopt 或确认 → 导入 → 账本 → Credits → playtest；记录工具调用顺序、截图与来源清单，发现的问题写回清单。
 - 验收：冒烟报告：搜索早于生成；CC0 自动采用或确认后才导入；账本完整；无新问题遗漏。
+- 结果（2026-12-22）：Scripted HTTP/MCP 链路（搜索先行 → Kenney auto_adopt → 账本 249 文件 SHA-256 全部一致 → 未确认 non-auto 项被拒、确认后导入 → export 含 credits.json/credits.html → playtest 无 consoleErrors/failedRequests）全部通过；真实 Studio 内置 agent 会话跑通游戏生成与 playtest，但跳过了免费外部素材检索（见 A25–A27）。证据：本地临时目录 `opengame-a24-20261222`（工作目录外）。
 
 ---
 
@@ -414,3 +415,22 @@
 4. **阶段四地基（数据模型，独立）**：B01、B08、B13、B18、B21、B27。
 5. **依赖以上结果的任务**：A13、A20、A21、A23、B02–B07、B09–B12、B14–B17、B19–B20、B22–B26、B28–B29、B30–B31、C04、C05、C07、A11（需环境）。
 6. **待 owner 决定后执行**：D01 → D02 → D03 → D04。
+
+---
+
+## 新增待办（A24 发现）
+
+### A25 内置 Agent 真实会话跳过免费外部素材检索
+- 状态：[ ] 待做 ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
+- 做什么：真实简报「像素风平台跳跃，要有主角、敌人和草地贴图」在本地 Studio 内置 agent（claude/local）会话中，agent 读完 `game/start` 后直接创建项目并用 `opendesign_file_write` 写程序化 Canvas 美术（art.js/levels.js/audio.js），全程未调用 `opendesign_catalog(kind="models_2d"|"models_3d"|"textures", action="search")`，也未生成 `asset-credits.json`。强化 Game Studio 会话的系统提示/工具顺序约束（用户未明确要求纯代码/程序化/自有素材时，首个素材动作必须是免费外部 catalog 搜索，并记录 art contract 与搜索依据），或增加服务端/会话可审计检查与提示词漂移测试。
+- 验收：真实简报的内置 Agent 会话首个素材动作是免费 catalog 搜索（或保留用户明确要求纯代码/程序化的跳过依据）；测试覆盖提示词与工具顺序。
+
+### A26 Playtest 对无壳单机 Canvas 游戏误报不适用断言
+- 状态：[ ] 待做 ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
+- 做什么：最小单文件 Canvas 游戏通过 `opendesign_verify(verifier="playtest")` 时，`consoleErrors=[]`、`failedRequests=[]`、画面与输入状态均正常，但仍报告 `playerCount`、`phase`、`scriptedMovement` 失败（`Missing selfId or authoritative coordinates`）且 `autoStartTimedOut=true`。按游戏形态跳过不适用的多人/phase 断言，或读取 `window.__omGame.getState()` 权威状态并给出明确 passed 结论，避免把正常单机游戏误报为失败。
+- 验收：无壳单机 Canvas 游戏的 playtest 只报告适用断言并给出明确结果；保留多客户端游戏现有断言。
+
+### A27 内置 Agent 无法读取工作区游戏文件与 playtest 截图
+- 状态：[ ] 待做 ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
+- 做什么：真实 Studio 会话中，内置 agent 对 `workspace/games/<id>/game.js` 和 playtest contact sheet PNG 发起原生 Read/Grep 时被权限拦截（"requested permissions ... but you haven't granted it yet"），只能回退到 MCP 工具并额外执行 playtest 截图。为本地内置 agent 会话授予工作区游戏目录/诊断截图读取权限，或在工具层提供 MCP 图片读取路径。
+- 验收：本地会话中 agent 可直接读取游戏源文件与 playtest 截图，不再出现权限拒绝重试。
