@@ -5128,6 +5128,15 @@ server.listen(port, '127.0.0.1', () => {
           ? await this.shelfArchiveEntries(projectId, stagingMaxBytes, undefined, selected)
           : await this.localArchiveEntries(id, dir, stagingMaxBytes, { includeSocialMeta: format !== 'playgama' });
         staged = entries.map(({ name, data }) => ({ path: name, data }));
+        if (format === 'taptap') {
+          // TapTap H5 ships the same readable credit carrier as zip/cloud_web exports.
+          const ledger = await this.readGameAssetCreditsLedger(id);
+          staged = this.applyExportCreditsToEntries(
+            staged.map(item => ({ name: item.path, data: item.data })),
+            ledger,
+            game.title || game.id,
+          ).map(item => ({ path: item.name, data: item.data }));
+        }
         // Restore only loose non-auxiliary CommonJS files required by a dual-runtime `main.js`
         // when the browser VFS optimizer moved them into `_om_packs/`.
         if (!projectId && format === 'openpaas') {

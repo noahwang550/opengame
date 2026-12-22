@@ -19,7 +19,7 @@ import {
 } from '../../../../shared/playtest-screenshots';
 import { validProperties } from '../../../../tracking/core.ts';
 import { gamePublishPlatforms, studioEvents } from '../../../../tracking/events.ts';
-import { buildPlatformPackage, taptapFolderName, unzipArchive, zipStore } from './gamePackage';
+import { buildPlatformPackage, buildTaptapPackage, taptapFolderName, unzipArchive, zipStore } from './gamePackage';
 import { ENABLED_PUBLISH_PLATFORMS, GAME_PUBLISH_PLATFORMS, gamePublishPlatform } from './platforms';
 import { buildTaptapStoreArt, classifyEdge, coverCrop, isKnownBoxArtCover, pickGameText, screenshotSize, taptapTitleProblem, type Rasterize } from './taptapStoreArt';
 
@@ -84,6 +84,81 @@ describe('TapTap publishing', () => {
     expect(unknown.checks.find(check => check.label === 'Screen orientation')?.tone).toBe('warn');
     // Other platforms keep index.html at the root.
     expect((await zipNames((await buildPlatformPackage('g1', 'itch', 'g', fetchMock)).blob))).toContain('index.html');
+  });
+
+  it('includes readable credits.json and a reachable credits page in the raw TapTap package', async () => {
+    vi.stubGlobal('location', new URL('https://studio.games.test'));
+    const ledger = {
+      schemaVersion: 1,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      assets: [{
+        file: 'assets/hero.png',
+        sha256: 'a'.repeat(64),
+        bytes: 4,
+        origin: 'external-attributed',
+        title: 'CC-BY Hero',
+        author: 'Example Artist',
+        sourceUrl: 'https://opengameart.org/content/ccby-hero',
+        license: {
+          name: 'CC-BY-3.0',
+          url: 'https://creativecommons.org/licenses/by/3.0/',
+          licenseClass: 'cc-by',
+          commercialUse: true,
+          attributionRequired: true,
+        },
+        attributionRequired: true,
+        modifications: ['cropped'],
+      }],
+    };
+    const disk: Record<string, string> = {
+      'index.html': '<!DOCTYPE html><html><head><title>t</title></head><body><canvas></canvas></body></html>',
+      'assets/hero.png': 'png!',
+      'asset-credits.json': JSON.stringify(ledger),
+    };
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      const url = new URL(String(input), 'https://studio.games.test');
+      if (url.pathname.endsWith('/files')) return new Response(JSON.stringify({
+        files: Object.keys(disk).map(path => ({ path, bytes: new TextEncoder().encode(disk[path]).length })),
+      }));
+      const rel = decodeURIComponent(url.pathname.split('/play/')[1] ?? '');
+      return rel in disk ? new Response(disk[rel]) : new Response('', { status: 404 });
+    });
+    const pkg = await buildTaptapPackage('g-credits', 'credit-game', 'rev-1');
+    const extracted = await unzipArchive(new Uint8Array(await pkg.blob.arrayBuffer()));
+    expect([...extracted.keys()].sort()).toEqual([
+      'credit-game/assets/hero.png',
+      'credit-game/credits.html',
+      'credit-game/credits.json',
+      'credit-game/index.html',
+    ]);
+    const html = new TextDecoder().decode(extracted.get('credit-game/index.html'));
+    expect(html).toContain('href="./credits.html"');
+    const credits = JSON.parse(new TextDecoder().decode(extracted.get('credit-game/credits.json')));
+    expect(credits.assets[0]).toMatchObject({
+      title: 'CC-BY Hero',
+      author: 'Example Artist',
+      sourceUrl: 'https://opengameart.org/content/ccby-hero',
+      license: { name: 'CC-BY-3.0', url: 'https://creativecommons.org/licenses/by/3.0/' },
+      modifications: ['cropped'],
+    });
+    const creditsHtml = new TextDecoder().decode(extracted.get('credit-game/credits.html'));
+    expect(creditsHtml).toContain('CC-BY Hero');
+    expect(creditsHtml).toContain('Example Artist');
+    expect(creditsHtml).toContain('https://creativecommons.org/licenses/by/3.0/');
+    expect(creditsHtml).toContain('Changes: cropped');
+  });
+
+  it('leaves a TapTap package without third-party assets free of credit files', async () => {
+    vi.stubGlobal('location', new URL('https://studio.games.test'));
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      const url = new URL(String(input), 'https://studio.games.test');
+      if (url.pathname.endsWith('/files')) return new Response(JSON.stringify({ files: [{ path: 'index.html', bytes: 60 }] }));
+      return new Response('<!DOCTYPE html><html><body>game</body></html>');
+    });
+    const pkg = await buildTaptapPackage('g-plain', 'plain-game', 'rev-1');
+    const extracted = await unzipArchive(new Uint8Array(await pkg.blob.arrayBuffer()));
+    expect([...extracted.keys()]).toEqual(['plain-game/index.html']);
+    expect(new TextDecoder().decode(extracted.get('plain-game/index.html'))).not.toContain('credits.html');
   });
 
   it('prefers /export for TapTap zips so _shared-assets are bundled and offline helpers are stripped', async () => {

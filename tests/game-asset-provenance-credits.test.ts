@@ -241,6 +241,74 @@ test('zip and cloud_web exports include credits.json, credits.html, and an index
   }, false);
 });
 
+test('taptap H5 export includes credits.json with attribution fields and a reachable credits page', async t => {
+  await fixture(async store => {
+    const { games, gameId } = await createGame(store, {
+      'index.html': '<!doctype html><html><body><canvas id="c"></canvas><script src="./main.js"></script></body></html>',
+    });
+    const ogaId = 'opengameart:ccby-hero';
+    const ogaFile = { filename: 'ccby_hero.png', group: 'files', format: 'png', sizeBytes: PNG.length, url: 'https://opengameart.org/sites/default/files/ccby_hero.png' };
+    const ogaLicense = { name: 'CC-BY-3.0', url: 'https://creativecommons.org/licenses/by/3.0/', commercialUse: true, attributionRequired: true };
+    const ogaDetail = {
+      id: ogaId, provider: 'opengameart', type: 'sprite', title: 'CC-BY Hero', url: 'https://opengameart.org/content/ccby-hero',
+      thumbnailUrl: 'https://opengameart.org/sites/default/files/styles/thumbnail/public/hero.png', price: { free: true }, downloadable: true,
+      author: 'Example Artist', license: ogaLicense, files: [ogaFile],
+    };
+    t.mock.method(globalThis, 'fetch', async (input: string | URL) => {
+      const url = String(input);
+      if (url === ogaFile.url) return new Response(PNG);
+      if (url.endsWith(`/v1/assets/${encodeURIComponent(ogaId)}`)) return Response.json(ogaDetail);
+      throw new Error('Unexpected fetch: ' + url);
+    });
+    await importCatalogAssetToGame(store as never, {
+      projectId: gameId,
+      catalogId: ogaId,
+      runtimeRoot: pluginRoot,
+      options: { licenseAcknowledged: true },
+    });
+
+    const exported = await games.exportChannel(gameId, { format: 'taptap' });
+    const entries = readProjectZip(exported.data);
+    const folder = exported.fileName.replace(/-taptap\.zip$/, '');
+    assert.ok(entries.has(`${folder}/index.html`));
+    assert.ok(entries.has(`${folder}/credits.json`));
+    assert.ok(entries.has(`${folder}/credits.html`));
+    assert.ok(!entries.has(`${folder}/asset-credits.json`), 'raw ledger is replaced by readable credits.json');
+    const html = entries.get(`${folder}/index.html`)!.toString('utf8');
+    assert.match(html, /href="\.\/credits\.html"/);
+    const credits = JSON.parse(entries.get(`${folder}/credits.json`)!.toString('utf8'));
+    const attributed = credits.assets.find((entry: { catalogId?: string }) => entry.catalogId === ogaId);
+    assert.ok(attributed, 'credits.json keeps the imported CC-BY asset');
+    assert.equal(attributed.title, 'CC-BY Hero');
+    assert.equal(attributed.author, 'Example Artist');
+    assert.equal(attributed.sourceUrl, 'https://opengameart.org/content/ccby-hero');
+    assert.equal(attributed.license.name, 'CC-BY-3.0');
+    assert.equal(attributed.license.url, 'https://creativecommons.org/licenses/by/3.0/');
+    assert.ok(Array.isArray(attributed.modifications));
+    const creditsHtml = entries.get(`${folder}/credits.html`)!.toString('utf8');
+    assert.match(creditsHtml, /href="\.\/credits\.json"/);
+    assert.match(creditsHtml, /CC-BY Hero/);
+    assert.match(creditsHtml, /Example Artist/);
+    assert.match(creditsHtml, /https:\/\/creativecommons\.org\/licenses\/by\/3\.0\//);
+    assert.match(creditsHtml, /Changes:/);
+  }, false);
+});
+
+test('taptap H5 export without third-party assets has no added credit files', async () => {
+  await fixture(async store => {
+    const { games, gameId } = await createGame(store);
+    const exported = await games.exportChannel(gameId, { format: 'taptap' });
+    const entries = readProjectZip(exported.data);
+    const folder = exported.fileName.replace(/-taptap\.zip$/, '');
+    assert.ok(entries.has(`${folder}/index.html`));
+    assert.ok(!entries.has(`${folder}/credits.json`));
+    assert.ok(!entries.has(`${folder}/credits.html`));
+    assert.ok(!entries.has(`${folder}/asset-credits.json`));
+    const html = entries.get(`${folder}/index.html`)!.toString('utf8');
+    assert.doesNotMatch(html, /credits\.html/);
+  }, false);
+});
+
 test('old projects without a ledger stay valid with provenance warnings only', async () => {
   await fixture(async store => {
     const { games, gameId } = await createGame(store);

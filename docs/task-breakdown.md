@@ -37,10 +37,11 @@
 ## A 组 · 免费外部素材优先（P1 后续，A01–A24）
 
 ### A01 TapTap H5 导出席名载体
-- 状态：[ ] 待做 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无
+- 状态：[x] 已完成 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无
 - 做什么：为 TapTap H5 导出格式接入署名载体（复用 `shared/game-credits.ts`）：按 `skills/openmotion-game/references/taptap-h5-publish.md` 的包结构规范，导出包内含可读 `credits.json`，游戏内 Credits 可从 `index.html` 访问。
 - 不做什么：不改其它渠道；不改署名内容生成规则。
 - 验收：导出单测（含 CC-BY 素材的项目导出后 `credits.json` 完整、游戏内可达）；既有导出/打包测试通过。
+- 结果：后端 `exportChannel` TapTap 分支与 Studio 原始 TapTap 打包均复用 `shared/game-credits.ts`，在单一顶层文件夹内输出 `credits.json`、`credits.html` 并由 `index.html` 链接可达，且不再打包原始 `asset-credits.json`；无外部素材项目不新增署名文件。新增后端与 Studio 单测通过，`taptapExportE2e`、Playgama 导出测试、`npm run typecheck:studio`、`npm run check` 均通过。
 
 ### A02 Playgama 导出席名载体
 - 状态：[ ] 待做 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无

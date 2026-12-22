@@ -12,6 +12,7 @@ import { downloadGameFile } from '../gameDownload';
  * Every check result is measured on the file the user downloads.
  */
 import { TAPTAP_ZIP_LIMIT } from '../../../../shared/taptap-publish';
+import { buildExportCredits, GAME_ASSET_CREDITS_FILE, injectCreditsLink, parseGameAssetCredits } from '../../../../shared/game-credits';
 import { fetchHostedChannelPackage } from './hostedChannelPackage';
 import { getGameFetch } from '../../gameHostBoundary/api';
 import { parse, type Literal, type Node } from 'acorn';
@@ -685,19 +686,23 @@ export function gameReader(gameId: string, ...[first, second]: LoaderArgs) {
 /** TapTap requires one top-level folder. Count its UTF-8 names and both ZIP headers for every entry. */
 export async function buildTaptapPackage(gameId: string, slug: string, revision?: string): Promise<GamePackageResult> {
   const reader = gameReader(gameId, revision);
-  const files = (await reader.inventory()).filter(file =>
-    !EXCLUDED_GAME_PATH.test(file.path)
+  const inventory = await reader.inventory();
+  const hasLedger = inventory.some(file => file.path === GAME_ASSET_CREDITS_FILE);
+  const files = inventory.filter(file =>
+    file.path !== GAME_ASSET_CREDITS_FILE
+    && !EXCLUDED_GAME_PATH.test(file.path)
     && !file.path.split('/').some(part => part.startsWith('.')));
   if (!files.some(file => file.path === 'index.html')) throw loadError('index.html', 404);
   if (files.length > 65535) throw new Error('Too many files for a ZIP. Remove unused game assets and retry.');
   const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
   const folder = slug.replace(/[^a-z0-9-]/gi, '-') || 'game';
   let size = files.reduce((total, file) => total + 76 + 2 * encoder.encode(folder + '/' + file.path).length, 22);
   const checkSize = (bytes: number) => {
     if (bytes > TAPTAP_ZIP_LIMIT) throw new Error('The H5 package exceeds 64 MiB. Compress large game assets and retry.');
   };
   checkSize(files.reduce((total, file) => total + file.bytes, size));
-  const entries = [];
+  const entries: Array<{ name: string; data: Uint8Array }> = [];
   for (const file of files) {
     const response = await reader.readFile(file.path);
     checkSize(size + Number(response.headers.get('Content-Length') || 0));
@@ -718,6 +723,28 @@ export async function buildTaptapPackage(gameId: string, slug: string, revision?
     }
     const data = new Uint8Array(await new Blob(chunks).arrayBuffer());
     entries.push({ name: folder + '/' + file.path, data });
+  }
+  if (hasLedger) {
+    const ledgerResponse = await reader.readFile(GAME_ASSET_CREDITS_FILE);
+    const ledger = parseGameAssetCredits(decoder.decode(new Uint8Array(await ledgerResponse.arrayBuffer())));
+    if (ledger.assets.length > 0) {
+      const credits = buildExportCredits(ledger);
+      const indexEntry = entries.find(entry => entry.name === folder + '/index.html');
+      let extraBytes = 0;
+      if (indexEntry) {
+        const before = indexEntry.data.length;
+        indexEntry.data = encoder.encode(injectCreditsLink(decoder.decode(indexEntry.data)));
+        extraBytes += indexEntry.data.length - before;
+      }
+      const creditsJson = encoder.encode(credits.creditsJson);
+      const creditsHtml = encoder.encode(credits.creditsHtml);
+      const creditsHeaderBytes = 76 + 2 * encoder.encode(folder + '/credits.json').length
+        + 76 + 2 * encoder.encode(folder + '/credits.html').length;
+      entries.push({ name: folder + '/credits.json', data: creditsJson });
+      entries.push({ name: folder + '/credits.html', data: creditsHtml });
+      size += creditsHeaderBytes + creditsJson.length + creditsHtml.length + extraBytes;
+      checkSize(size);
+    }
   }
   const data = zipStore(entries);
   return { fileName: folder + '-taptap.zip', bytes: data.length, limitBytes: TAPTAP_ZIP_LIMIT,
