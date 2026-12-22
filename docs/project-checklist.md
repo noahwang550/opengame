@@ -107,7 +107,7 @@
 
 ### C 组 · 已知 bug / 既有问题（C01–C08）
 - [ ] C01 `tests/model-catalog.test.ts` 3 个 Windows EPERM 失败修复
-- [ ] C02 `tests/workflow-layering.test.ts` 过期断言修复
+- [x] C02 `tests/workflow-layering.test.ts` 过期断言修复
 - [ ] C03 后端 TS 58 个错误：分诊
 - [ ] C04 修复可修的后端 TS 错误
 - [ ] C05 cloud TS 37 个错误：分诊 + 修复可修项
@@ -127,7 +127,7 @@
 ## 三、已知 bug / 问题（明细见 `docs/task-breakdown.md` C 组）
 
 - [ ] C01 `tests/model-catalog.test.ts` 3 个失败：Windows 下 `downloadModel` 重命名 EPERM（既有）
-- [ ] C02 `tests/workflow-layering.test.ts` 1 个失败：`/mraidReady && mraidViewable/` 断言对已重构的 PlayableShell 文档失配（既有）
+- [x] C02 `tests/workflow-layering.test.ts` 1 个失败：`/mraidReady && mraidViewable/` 断言对已重构的 PlayableShell 文档失配（既有；已改为直接验证 PlayableShell kit，并修复被遮蔽的 `Publish-safe media` 大小写过期断言）
 - [ ] C03/C04 后端类型检查 `npx tsc --noEmit -p tsconfig.backend.json`：58 个既有错误
 - [ ] C05 `npm run typecheck:cloud`：37 个既有错误
 - [ ] C06 `npm run lint`：4 个既有错误
@@ -138,6 +138,7 @@
 
 ## 四、更新记录
 
+- 2026-12-23：完成 C02 `tests/workflow-layering.test.ts` 过期断言修复：PlayableShell 文档断言改为在 mock MRAID 容器上执行真实 `templates/game-kits/arcade-2d/kits/PlayableShell.js` 生命周期并校验文档接线；同时修复被首个失败遮蔽的 `Publish-safe media` 大小写过期断言。`node --experimental-strip-types --test tests/workflow-layering.test.ts` 22 pass / 0 fail。
 - 2026-12-23：完成 A25 内置 Agent 真实会话跳过免费外部素材检索：新增 Game Studio 首个素材动作门（系统提示/Game 隐藏指令/game/start/SKILL/sourcing 参考/工具描述）+ `asset-sourcing.json` 审计记录 + validate 非阻塞警告 + 提示词漂移/审计单测；本地 Studio 新会话同简报复跑确认第 2 个工具为 `opendesign_catalog(models_2d, search)`、首次 file_write 先写 `asset-sourcing.json`，交付《苔原小骑士 Mossbound Knight》；证据存于工作目录外 `opengame-a25-20261222/`。
 - 2026-12-22：完成 A24 真实简报端到端冒烟（免费素材优先流程）：Scripted HTTP/MCP 链路验证搜索先行、Kenney CC0 自动采用、确认前拒绝导入、账本 SHA-256 一致、导出 credits.json/credits.html、playtest 无阻塞错误；真实 Studio 内置 agent 会话跑通但跳过免费素材检索。新增待办 A25–A27（见 `docs/task-breakdown.md`「新增待办（A24 发现）」），证据存于工作目录外临时目录。
 - 2026-12-22：把全部未完成事项拆成 67 个独立小任务（A01–A24 / B01–B31 / C01–C08 / D01–D04），含依赖、规模与验收标准，详见 `docs/task-breakdown.md`。

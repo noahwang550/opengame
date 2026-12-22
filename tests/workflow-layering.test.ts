@@ -506,11 +506,16 @@ test('openmotion-game prioritizes the free-first asset order, 3-view->3D slot, a
   assert.doesNotMatch(gameAssetInstructions, /openmotion_(?:game|media|assets|open|capability|present)/, 'shared/game-contract.ts#gameAssetInstructions must not emit legacy openmotion_* tool names');
   assert.doesNotMatch(gameAssetInstructions, /openmotion:\/\//, 'shared/game-contract.ts#gameAssetInstructions must use opendesign:// workflow URIs');
 
-  // Playable ad MRAID dual-gate invariant: execute the documented lifecycle snippet directly against a mock MRAID container.
-  assert.match(playable.content, /mraidReady\s*&&\s*mraidViewable/);
+  // Playable ad MRAID dual-gate invariant: the guide delegates lifecycle handling to PlayableShell,
+  // so execute that kit directly against a mock MRAID container and verify the guide wiring.
+  assert.match(playable.content, /createPlayableShell/);
+  assert.match(playable.content, /MRAID ready \+ viewableChange dual-gate/);
+  assert.match(playable.content, /shell\.whenVisible\(/);
   assert.match(playable.content, /Skip loop simulation, level timer, and player input/);
-  const snippetMatch = playable.content.match(/```js\n([\s\S]*?)\n```/);
-  assert.ok(snippetMatch, 'game-playable-ad.md must include executable lifecycle snippet');
+  const shellKitPath = new URL('../templates/game-kits/arcade-2d/kits/PlayableShell.js', import.meta.url);
+  const shellKitSource = await readFile(shellKitPath, 'utf8');
+  assert.match(shellKitSource, /mraidReady\s*&&\s*mraidViewable/);
+  const { createPlayableShell } = await import(shellKitPath.href);
   {
     const mraidListeners = new Map<string, Array<(...args: unknown[]) => void>>();
     const docListeners = new Map<string, Array<() => void>>();
@@ -521,25 +526,15 @@ test('openmotion-game prioritizes the free-first asset order, 3-view->3D slot, a
     let startedCount = 0;
     let state = 'loading';
     let viewable = false;
-    const mockWindow = {
-      mraid: {
-        getState: () => state,
-        isViewable: () => viewable,
-        addEventListener: (ev: string, fn: (...args: unknown[]) => void) => {
-          const list = mraidListeners.get(ev) ?? [];
-          list.push(fn);
-          mraidListeners.set(ev, list);
-        },
-      },
-      addEventListener: (ev: string, fn: () => void) => {
-        const list = winListeners.get(ev) ?? [];
+    const mraid = {
+      getState: () => state,
+      isViewable: () => viewable,
+      addEventListener: (ev: string, fn: (...args: unknown[]) => void) => {
+        const list = mraidListeners.get(ev) ?? [];
         list.push(fn);
-        winListeners.set(ev, list);
+        mraidListeners.set(ev, list);
       },
-      parent: null as unknown,
-      open: () => {},
     };
-    mockWindow.parent = mockWindow;
     const mockDocument = {
       hidden: false,
       addEventListener: (ev: string, fn: () => void) => {
@@ -547,64 +542,82 @@ test('openmotion-game prioritizes the free-first asset order, 3-view->3D slot, a
         list.push(fn);
         docListeners.set(ev, list);
       },
+      removeEventListener: () => {},
+    };
+    const onWindowEvent = (ev: string, fn: () => void) => {
+      const list = winListeners.get(ev) ?? [];
+      list.push(fn);
+      winListeners.set(ev, list);
     };
     const emitMraid = (ev: string, ...args: unknown[]) => { for (const fn of mraidListeners.get(ev) ?? []) fn(...args); };
     const emitDoc = (ev: string) => { for (const fn of docListeners.get(ev) ?? []) fn(); };
     const emitWin = (ev: string) => { for (const fn of winListeners.get(ev) ?? []) fn(); };
-    const runner = new Function(
-      'window', 'document', 'navigator', 'performance', 'L', 'sfx', 'setAudioPaused', 'getLastFrameTs', 'setLastFrameTs',
-      `let lastFrameTs = getLastFrameTs();\n${snippetMatch[1]}\nreturn { pauseReasons, whenAdVisible, getLastFrameTs: () => lastFrameTs };`,
-    );
-    const harness = runner(
-      mockWindow,
-      mockDocument,
-      { userAgent: '' },
-      { now: () => nowMs },
-      { config: { store: { ios: '', android: '' } } },
-      () => {},
-      (p: boolean) => { audioPaused = p; },
-      () => lastFrameTs,
-      (v: number) => { lastFrameTs = v; },
-    ) as { pauseReasons: Set<string>; whenAdVisible: (start: () => void) => void; getLastFrameTs: () => number };
 
-    harness.whenAdVisible(() => { startedCount++; });
-    assert.equal(harness.pauseReasons.has('container'), true, 'loading MRAID must start paused');
-    assert.equal(startedCount, 0);
-    viewable = true;
-    emitMraid('viewableChange', true);
-    assert.equal(harness.pauseReasons.has('container'), true, 'viewableChange(true) before ready must stay paused');
-    assert.equal(audioPaused, true);
-    assert.equal(startedCount, 0);
-    state = 'default';
-    nowMs = 2000;
-    emitMraid('ready');
-    assert.equal(harness.pauseReasons.size, 0, 'ready after viewableChange(true) must unpause container');
-    assert.equal(audioPaused, false);
-    assert.equal(startedCount, 1);
-    assert.equal(harness.getLastFrameTs(), 2000);
-    emitMraid('viewableChange', false);
-    mockDocument.hidden = true;
-    emitDoc('visibilitychange');
-    emitWin('blur');
-    assert.deepEqual([...harness.pauseReasons].sort(), ['blur', 'container', 'page']);
-    emitMraid('viewableChange', true);
-    assert.equal(harness.pauseReasons.size > 0, true);
-    emitWin('focus');
-    assert.equal(harness.pauseReasons.size > 0, true);
-    nowMs = 9500;
-    mockDocument.hidden = false;
-    emitDoc('visibilitychange');
-    assert.equal(harness.pauseReasons.size, 0);
-    assert.equal(audioPaused, false);
-    assert.equal(harness.getLastFrameTs(), 9500);
-    assert.equal(startedCount, 1);
+    const globals = globalThis as Record<string, unknown>;
+    const saved = {
+      mraid: globals.mraid,
+      document: globals.document,
+      addEventListener: globals.addEventListener,
+      removeEventListener: globals.removeEventListener,
+      adEvents: globals.__adEvents,
+    };
+    try {
+      globals.mraid = mraid;
+      globals.document = mockDocument;
+      globals.addEventListener = onWindowEvent;
+      globals.removeEventListener = () => {};
+      const shell = createPlayableShell({
+        config: { store: { ios: '', android: '' } },
+        onPauseChange(paused: boolean) {
+          audioPaused = paused;
+          if (!paused) lastFrameTs = nowMs;
+        },
+      });
+      shell.whenVisible(() => { startedCount++; });
+      assert.equal(shell.getPauseReasons().includes('container'), true, 'loading MRAID must start paused');
+      assert.equal(startedCount, 0);
+      viewable = true;
+      emitMraid('viewableChange', true);
+      assert.equal(shell.getPauseReasons().includes('container'), true, 'viewableChange(true) before ready must stay paused');
+      assert.equal(audioPaused, true);
+      assert.equal(startedCount, 0);
+      state = 'default';
+      nowMs = 2000;
+      emitMraid('ready');
+      assert.equal(shell.getPauseReasons().length, 0, 'ready after viewableChange(true) must unpause container');
+      assert.equal(audioPaused, false);
+      assert.equal(startedCount, 1);
+      assert.equal(lastFrameTs, 2000);
+      emitMraid('viewableChange', false);
+      mockDocument.hidden = true;
+      emitDoc('visibilitychange');
+      emitWin('blur');
+      assert.deepEqual(shell.getPauseReasons().sort(), ['blur', 'container', 'page']);
+      emitMraid('viewableChange', true);
+      assert.equal(shell.getPauseReasons().length > 0, true);
+      emitWin('focus');
+      assert.equal(shell.getPauseReasons().length > 0, true);
+      nowMs = 9500;
+      mockDocument.hidden = false;
+      emitDoc('visibilitychange');
+      assert.equal(shell.getPauseReasons().length, 0);
+      assert.equal(audioPaused, false);
+      assert.equal(lastFrameTs, 9500);
+      assert.equal(startedCount, 1);
+    } finally {
+      globals.mraid = saved.mraid;
+      globals.document = saved.document;
+      globals.addEventListener = saved.addEventListener;
+      globals.removeEventListener = saved.removeEventListener;
+      globals.__adEvents = saved.adEvents;
+    }
   }
 
   // PR #246 intent-precedence & cloud-publish safety guards + cross-layer alignment (Codex & Claude checked separately)
   assert.match(gameStart.content, /non-binding/);
   assert.match(gameStart.content, /playableAd=false/);
   assert.match(playable.content, /non-binding/);
-  assert.match(gameStart.content, /Publish-safe media[\s\S]*startsWith\('\/'\)/);
+  assert.match(gameStart.content, /publish-safe media[\s\S]*startsWith\('\/'\)/);
   assert.match(gameStart.content, /never `<form>` `submit`/);
   assert.match(gameStart.content, /Free-first asset routing/);
   assert.match(gameStart.content, /new Image\(\)/);

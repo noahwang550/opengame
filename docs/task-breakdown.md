@@ -349,9 +349,10 @@
 - 验收：`node --experimental-strip-types --test tests/model-catalog.test.ts` 全通过。
 
 ### C02 `tests/workflow-layering.test.ts` 过期断言修复
-- 状态：[ ] 待做 ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
+- 状态：[x] 完成（2026-12-23） ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
 - 做什么：该测试 `/mraidReady\s*&&\s*mraidViewable/` 断言对已重构的 PlayableShell 文档在 HEAD 上失配；按当前正确文档更新断言或补齐文档，确认不是本次改动引入。
 - 验收：`node --experimental-strip-types --test tests/workflow-layering.test.ts` 全通过。
+- 结果：文档已改为引用 `PlayableShell`，测试改为加载 `templates/game-kits/arcade-2d/kits/PlayableShell.js` 并在 mock MRAID 容器上执行同一双门控/暂停/恢复生命周期断言，同时校验文档接线与 kit 源码双门控；同测试内被首个失败遮蔽的 `Publish-safe media` 大小写过期断言改为匹配当前 `skills/openmotion-game/SKILL.md` 的 `publish-safe media`。`node --experimental-strip-types --test tests/workflow-layering.test.ts`：22 pass / 0 fail。
 
 ### C03 后端 TS 58 个错误：分诊
 - 状态：[ ] 待做 ｜ 类型：诊断 ｜ 规模：S ｜ 前置：无
