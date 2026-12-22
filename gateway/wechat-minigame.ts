@@ -1,5 +1,5 @@
 /** Local-only WeChat Mini Game publication. No credentials leave this service's responses. */
-import { chmod, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, cp, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { runWechatCiJob } from './wechat-ci-process.ts';
 import { resolveWechatCiModule, type WechatCiJob, type WechatCiMethod, type WechatCiSdk } from './wechat-ci-worker.ts';
 import { randomUUID } from 'node:crypto';
@@ -14,6 +14,8 @@ import {
   MINIGAME_BRIDGE_SCRIPT_FILE,
 } from '../shared/game-sdk/minigame-bridge.ts';
 import { readGameAdsManifest } from '../shared/game-sdk/schema.ts';
+import { GAME_ASSET_CREDITS_FILE, parseGameAssetCredits } from '../shared/game-credits.ts';
+import { buildWechatCreditsCarrier, injectWechatCreditsRequire, type WechatCreditsCarrier } from '../shared/wechat-credits.ts';
 
 import { appId, validAppid, keyRejection, unknownUpload, newVersionUploaded, previewUrl, PublishError,
   updateManualSteps, validateWechatAction, wechatPublishStatus, parseWechatAdUnits, hasWechatAdUnitInput,
@@ -275,8 +277,11 @@ export class WechatMinigame {
       try { return JSON.parse(await readFile(path.join(projectDir, name), 'utf8')); }
       catch { return undefined; /* Missing or malformed: WeChat CI reports syntax errors itself. */ }
     };
+    const creditsCarrier = await this.readCreditsCarrier(dir, gameId);
     const measured = measureWechatPackage({
-      files: sized,
+      files: creditsCarrier
+        ? [...sized, ...creditsCarrier.files.map(file => ({ path: file.path, bytes: Buffer.byteLength(file.content, 'utf8') }))]
+        : sized,
       gameJson: hasGameJson ? await readJson('game.json') : undefined,
       packIgnoreRules: wechatPackIgnores(await readJson('project.config.json')),
     });
@@ -324,6 +329,44 @@ export class WechatMinigame {
     }
     return { ready: true };
   }
+  private async readCreditsCarrier(gameDir: string, gameId: string): Promise<WechatCreditsCarrier | null> {
+    try {
+      const ledger = parseGameAssetCredits(JSON.parse(await readFile(path.join(gameDir, GAME_ASSET_CREDITS_FILE), 'utf8')));
+      let title: string | undefined;
+      try {
+        const card = JSON.parse(await readFile(path.join(gameDir, 'game.json'), 'utf8'));
+        if (typeof card?.title === 'string' && card.title.trim()) title = card.title;
+      } catch {
+        // fail-open: missing game card falls back to the game id for the credits title.
+      }
+      return buildWechatCreditsCarrier(ledger, { gameTitle: title || gameId });
+    } catch {
+      // fail-open: projects without an asset ledger ship no credit carrier.
+      return null;
+    }
+  }
+
+  /**
+   * Local preview/upload normally point miniprogram-ci at the source directory. When attribution-required
+   * assets exist, stage a temporary copy instead so generated credits files and the game.js hook never
+   * mutate the user's source project or break port-report freshness.
+   */
+  private async stageCreditsProject(projectDir: string, carrier: WechatCreditsCarrier): Promise<{ stageRoot: string; projectPath: string }> {
+    const stageRoot = await mkdtemp(path.join(tmpdir(), 'wechat-credits-'));
+    const projectPath = path.join(stageRoot, 'project');
+    await cp(projectDir, projectPath, {
+      recursive: true,
+      filter: source => {
+        const relative = path.relative(projectDir, source).replace(/\\/g, '/');
+        return !relative || !(relative === 'node_modules' || relative.startsWith('node_modules/') || relative === '.git' || relative.startsWith('.git/'));
+      },
+    });
+    for (const file of carrier.files) await writeFile(path.join(projectPath, file.path), file.content, 'utf8');
+    const gamePath = path.join(projectPath, 'game.js');
+    await writeFile(gamePath, injectWechatCreditsRequire(await readFile(gamePath, 'utf8')), 'utf8');
+    return { stageRoot, projectPath };
+  }
+
   private async readWechatAdsState(gameDir: string) {
     let placements: ReturnType<typeof readGameAdsManifest> extends infer T
       ? T extends { placements: infer P } ? P : never
@@ -484,6 +527,8 @@ export class WechatMinigame {
     if (busy.has(appid)) throw new PublishError(409, 'BUSY', 'A WeChat preview or upload is already running for this appid');
     busy.add(appid);
     let temp: string | undefined;
+    let stageRoot: string | undefined;
+    let projectPath: string | undefined;
     try {
       if (!await this.keyInfo(appid)) throw new PublishError(400, 'KEY_MISSING', 'Save a private key first');
       const projectInfo = await this.project(body?.gameId);
@@ -496,16 +541,23 @@ export class WechatMinigame {
       try {
         if (kind === 'preview') temp = await mkdtemp(path.join(tmpdir(), 'openmotion-wechat-'));
         const png = temp ? path.join(temp, 'qrcode.png') : undefined;
+        const creditsCarrier = await this.readCreditsCarrier(path.dirname(projectInfo.projectDir), projectInfo.gameId);
+        if (creditsCarrier) {
+          const staged = await this.stageCreditsProject(projectInfo.projectDir, creditsCarrier);
+          stageRoot = staged.stageRoot;
+          projectPath = staged.projectPath;
+        }
+        const effectiveProjectPath = projectPath || projectInfo.projectDir;
         let result: any;
         if (this.options.loadCi) {
           const ci = await this.loadInjectedCi([kind]);
-          const project = new ci.Project({ appid, type: 'miniGame', projectPath: projectInfo.projectDir, privateKeyPath, ignores: ['node_modules/**/*', 'mock-*.js', 'port-report.json'] });
+          const project = new ci.Project({ appid, type: 'miniGame', projectPath: effectiveProjectPath, privateKeyPath, ignores: ['node_modules/**/*', 'mock-*.js', 'port-report.json'] });
           const common = { project, setting: { es6: true, minify: true }, robot: 1, onProgressUpdate: () => {} };
           result = kind === 'preview'
             ? await ci.preview({ ...common, desc: 'OpenDesign preview', qrcodeFormat: 'image', qrcodeOutputDest: png })
             : await ci.upload({ ...common, version: body.version, desc: body.desc });
         } else {
-          result = await this.runWorker({ kind, appid, projectPath: projectInfo.projectDir, privateKeyPath,
+          result = await this.runWorker({ kind, appid, projectPath: effectiveProjectPath, privateKeyPath,
             ...(kind === 'preview' ? { qrcodeOutputDest: png } : { version: body.version, desc: body.desc }) });
         }
         if (kind === 'preview') return { appid, qrcode: `data:image/png;base64,${(await readFile(png!)).toString('base64')}`, createdAt: new Date().toISOString() };
@@ -515,6 +567,7 @@ export class WechatMinigame {
         throw new PublishError(502, 'WECHAT_CI_ERROR', ciMessage(error, privateKeyPath, key, temp ?? ''));
       }
     } finally {
+      if (stageRoot) await rm(stageRoot, TEMP_CLEANUP_OPTIONS).catch(() => {});
       try { if (temp) await rm(temp, TEMP_CLEANUP_OPTIONS).catch(() => {}); }
       finally { busy.delete(appid); }
     }

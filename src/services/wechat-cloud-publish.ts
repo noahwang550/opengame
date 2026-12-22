@@ -264,7 +264,7 @@ export class WechatCloudPublishService {
     const run = async (access: WechatStateAccess) => {
       const state = await access.read();
       if (legacyAppid) updateManualSteps(state, { id, action: 'set_appid', appid: legacyAppid }, now());
-      const project = await inspectWechatProject(this.options.files, game);
+      const project = await inspectWechatProject(this.options.files, game, { gameTitle: game.title });
       let credential = state.appid ? await access.credential(state.appid) : undefined;
       let adsConfig = this.summarizeAdsState(await this.readWechatAdsState(game, project.revision));
       const status = () => wechatPublishStatus(id, state, project.status, game, Boolean(credential),

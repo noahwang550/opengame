@@ -50,9 +50,10 @@
 - 结果：后端 `exportChannel` Playgama 分支与 Studio `preparePlaygamaZipEntries` 复用 `shared/game-credits.ts`，在 zip 根目录输出 `credits.json`、`credits.html` 并由 `index.html` 链接可达，过滤原始 `asset-credits.json`；Playgama 外部资源扫描将 `credits.html` 中的署名来源/许可 `<a href>` 视为文档导航而非资源加载，`external_resources` 检查保持通过；ASCII 路径与根目录布局不变，无外部素材项目不新增署名文件。新增后端与 Studio 单测通过，Playgama 导出测试、`npm run typecheck:studio`、`npm run check` 均通过。
 
 ### A03 微信小游戏导出席名载体
-- 状态：[ ] 待做 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无
+- 状态：[x] 已完成 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无
 - 做什么：按 `skills/openmotion-game/references/wechat-minigame-port.md` 的包结构/分包限制，放置 `credits.json` 与可达的游戏内 Credits。
 - 验收：同 A01 的导出测试要求。
+- 结果：新增 `shared/wechat-credits.ts` 复用 `shared/game-credits.ts`；本地微信服务上传/预览与云端 `inspectWechatProject` 打包在存在外部素材时于主包根目录生成完整 `credits.json` 与 `credits.js`（通过 `wx.showModal` 展示署名，并在 `GameGlobal.GameCredits` 暴露；向 `game.js` 注入 `require('./credits.js')`，含署名必填素材时按署名版本首次启动展示一次），生成文件计入主包 4 MB / 总计 30 MB 估算，本地流程使用临时暂存目录且不改动源项目与 `port-report.json` 校验；无外部素材项目不新增署名文件。新增本地与云端 CC-BY/无素材测试，`tests/wechat-minigame.test.ts`、`tests/game-asset-provenance-credits.test.ts`、`npm run typecheck:studio`、`npm run check` 通过；云端测试新增用例通过。
 
 ### A04 OpenPaaS 导出席名载体
 - 状态：[ ] 待做 ｜ 类型：功能 ｜ 规模：S ｜ 前置：无

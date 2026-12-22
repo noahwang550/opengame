@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, stat, readdir, rm, symlink } from 'node:fs/promises';
+import { access, mkdtemp, mkdir, writeFile, readFile, stat, readdir, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { WechatMinigame } from '../gateway/wechat-minigame.ts';
@@ -956,4 +956,75 @@ test('stale port-report.json file sizes invalidate readiness while generated bri
 
   await writeFile(path.join(dir, 'game.js'), '// modified after smoke test\n');
   assert.equal((await service.status('demo')).project.portReady, false);
+}));
+
+test('the staged WeChat package carries readable credits and a reachable in-game module for CC-BY assets without mutating the source project', () => fixture(async workspace => {
+  const ledger = {
+    schemaVersion: 1,
+    updatedAt: '2026-12-23T00:00:00.000Z',
+    assets: [{
+      file: 'assets/catalog/ccby-hero.png',
+      sha256: 'b'.repeat(64),
+      origin: 'external-free',
+      title: 'CC-BY Hero',
+      author: 'Example Artist',
+      sourceUrl: 'https://opengameart.org/content/ccby-hero',
+      license: {
+        name: 'CC-BY 3.0',
+        url: 'https://creativecommons.org/licenses/by/3.0/',
+        commercialUse: true,
+        attributionRequired: true,
+      },
+      modifications: ['resized to 64x64'],
+    }],
+  };
+  let staged: { dir: string; credits: string; script: string; gameJs: string } | undefined;
+  const service = await configured(workspace, fakeCi({ upload: async (options: any) => {
+    const dir = options.project.options.projectPath;
+    staged = {
+      dir,
+      credits: await readFile(path.join(dir, 'credits.json'), 'utf8'),
+      script: await readFile(path.join(dir, 'credits.js'), 'utf8'),
+      gameJs: await readFile(path.join(dir, 'game.js'), 'utf8'),
+    };
+    return {};
+  } }));
+  await writeFile(path.join(workspace, 'games/demo/asset-credits.json'), JSON.stringify(ledger));
+  await action(service, 'ip_check');
+  await action(service, 'preview');
+  await action(service, 'upload', { version: '1.0.0', desc: 'Credit upload' });
+  assert.ok(staged, 'upload received a staged project directory');
+  const credits = JSON.parse(staged.credits);
+  assert.equal(credits.gameTitle, 'Orbit');
+  const asset = credits.assets.find((entry: any) => entry.file === 'assets/catalog/ccby-hero.png');
+  assert.ok(asset, 'credits.json keeps the imported CC-BY asset');
+  assert.equal(asset.title, 'CC-BY Hero');
+  assert.equal(asset.author, 'Example Artist');
+  assert.equal(asset.sourceUrl, 'https://opengameart.org/content/ccby-hero');
+  assert.equal(asset.license.name, 'CC-BY 3.0');
+  assert.equal(asset.license.url, 'https://creativecommons.org/licenses/by/3.0/');
+  assert.deepEqual(asset.modifications, ['resized to 64x64']);
+  assert.match(staged.script, /CC-BY Hero/);
+  assert.match(staged.script, /Example Artist/);
+  assert.match(staged.script, /wx\.showModal/);
+  assert.match(staged.script, /GameGlobal\.GameCredits/);
+  assert.match(staged.gameJs, /require\('\.\/credits\.js'\)/);
+  await assert.rejects(access(staged.dir), { code: 'ENOENT' });
+  const sourceDir = path.join(workspace, 'games/demo/wechat-minigame');
+  assert.equal(await readFile(path.join(sourceDir, 'game.js'), 'utf8'), 'start();');
+  await assert.rejects(access(path.join(sourceDir, 'credits.json')));
+  await assert.rejects(access(path.join(sourceDir, 'credits.js')));
+}));
+
+test('WeChat packages without external assets ship no credits carrier', () => fixture(async workspace => {
+  let packaged: string[] = [];
+  const service = await configured(workspace, fakeCi({ upload: async (options: any) => {
+    packaged = await readdir(options.project.options.projectPath);
+    return {};
+  } }));
+  await action(service, 'ip_check');
+  await action(service, 'preview');
+  await action(service, 'upload', { version: '1.0.0', desc: 'Plain upload' });
+  assert.ok(!packaged.includes('credits.json'));
+  assert.ok(!packaged.includes('credits.js'));
 }));

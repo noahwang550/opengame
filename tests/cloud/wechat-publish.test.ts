@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { access, readFile, stat, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { GameBundleFiles } from '../../src/services/game-bundle-files.ts';
@@ -49,8 +50,10 @@ test('the worker receives only the pinned Shelf package and a private temporary 
     },
     async read(input) {
       assert.equal(input.revision, '42');
-      assert.ok(input.path.startsWith('wechat-minigame/'));
-      return { status: 'ok', revision: '42', etag: 'etag', body: Buffer.from(data.get(input.path)!) };
+      assert.ok(input.path.startsWith('wechat-minigame/') || input.path === 'asset-credits.json');
+      const text = data.get(input.path);
+      if (text === undefined) return { status: 'not_found', revision: '42' };
+      return { status: 'ok', revision: '42', etag: 'etag', body: Buffer.from(text) };
     },
   } satisfies Pick<ShelfClient, 'getRevision' | 'list' | 'read'>;
   const files = new GameBundleFiles('/unused', shelf as unknown as ShelfClient);
@@ -66,6 +69,7 @@ test('the worker receives only the pinned Shelf package and a private temporary 
       assert.equal(await readFile(path.join(job.projectPath, 'game.js'), 'utf8'), 'game');
       await assert.rejects(access(path.join(job.projectPath, 'upload.key')));
       await assert.rejects(access(path.join(job.projectPath, 'index.html')));
+      await assert.rejects(access(path.join(job.projectPath, 'credits.json')));
       if (fail) throw new Error('worker interrupted');
       await writeFile(job.qrcodeOutputDest!, 'preview');
     });
@@ -476,4 +480,81 @@ test('inspectWechatProject honors game.json subpackages (4 MiB main / 30 MiB tot
     }),
     (err: any) => err?.code === 'PROJECT_TOO_LARGE' && err?.status === 413 && /30 MiB/.test(err.message),
   );
+});
+
+test('inspectWechatProject materializes readable credits.json and a reachable in-game credits module for CC-BY assets', async () => {
+  const ledger = {
+    schemaVersion: 1,
+    updatedAt: '2026-12-23T00:00:00.000Z',
+    assets: [{
+      file: 'assets/catalog/ccby-hero.png',
+      sha256: 'a'.repeat(64),
+      origin: 'external-free',
+      title: 'CC-BY Hero',
+      author: 'Example Artist',
+      sourceUrl: 'https://opengameart.org/content/ccby-hero',
+      license: {
+        name: 'CC-BY 3.0',
+        url: 'https://creativecommons.org/licenses/by/3.0/',
+        commercialUse: true,
+        attributionRequired: true,
+      },
+      modifications: ['resized to 64x64'],
+    }],
+  };
+  const gameJs = Buffer.from("start();\n", 'utf8');
+  const entries = new Map<string, Buffer>([
+    ['asset-credits.json', Buffer.from(JSON.stringify(ledger), 'utf8')],
+    ['wechat-minigame/game.js', gameJs],
+    ['wechat-minigame/game.json', Buffer.from('{}', 'utf8')],
+    ['wechat-minigame/port-report.json', Buffer.from(JSON.stringify({
+      smokeTest: 'passed',
+      files: [{ path: 'game.js', bytes: gameJs.length }],
+    }), 'utf8')],
+  ]);
+  const shelf = {
+    async getRevision() { return { revision: '11' }; },
+    async list(input: { prefix?: string; revision?: string }) {
+      return {
+        revision: input.revision ?? '11',
+        entries: [...entries]
+          .filter(([p]) => !input.prefix || p.startsWith(input.prefix + '/'))
+          .map(([p, body]) => ({ kind: 'file' as const, path: p, etag: 'etag', size: body.length })),
+      };
+    },
+    async read(input: { path: string; revision?: string }) {
+      const body = entries.get(input.path);
+      if (!body) return { status: 'not_found' as const, revision: input.revision ?? '11' };
+      return { status: 'ok' as const, revision: input.revision ?? '11', etag: 'etag', body };
+    },
+  };
+  const files = new GameBundleFiles('/unused', shelf as unknown as ShelfClient);
+  const game = { id: 'credit-game', ownerUserId: 'user', workspaceId: 'ws', shelfProjectId: 'shelf-credit' };
+  const project = await inspectWechatProject(files, game, { gameTitle: 'Orbit' });
+  assert.equal(project.status.portReady, true);
+  const dir = await mkdtemp(path.join(tmpdir(), 'wechat-credit-materialize-'));
+  try {
+    await mkdir(path.join(dir, 'project'));
+    await project.materialize(path.join(dir, 'project'));
+    const credits = JSON.parse(await readFile(path.join(dir, 'project', 'credits.json'), 'utf8'));
+    assert.equal(credits.gameTitle, 'Orbit');
+    const asset = credits.assets.find((entry: any) => entry.file === 'assets/catalog/ccby-hero.png');
+    assert.ok(asset, 'credits.json keeps the imported CC-BY asset');
+    assert.equal(asset.title, 'CC-BY Hero');
+    assert.equal(asset.author, 'Example Artist');
+    assert.equal(asset.sourceUrl, 'https://opengameart.org/content/ccby-hero');
+    assert.equal(asset.license.name, 'CC-BY 3.0');
+    assert.equal(asset.license.url, 'https://creativecommons.org/licenses/by/3.0/');
+    assert.deepEqual(asset.modifications, ['resized to 64x64']);
+    const script = await readFile(path.join(dir, 'project', 'credits.js'), 'utf8');
+    assert.match(script, /CC-BY Hero/);
+    assert.match(script, /Example Artist/);
+    assert.match(script, /wx\.showModal/);
+    assert.match(script, /GameGlobal\.GameCredits/);
+    const stagedGameJs = await readFile(path.join(dir, 'project', 'game.js'), 'utf8');
+    assert.match(stagedGameJs, /require\('\.\/credits\.js'\)/);
+    await assert.rejects(access(path.join(dir, 'project', 'asset-credits.json')));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

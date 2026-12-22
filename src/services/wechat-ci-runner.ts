@@ -19,10 +19,19 @@ import {
   WECHAT_TOTAL_PACKAGE_LIMIT_BYTES,
   type WechatProjectStatus,
 } from '../../shared/wechat-publish.ts';
+import { GAME_ASSET_CREDITS_FILE, parseGameAssetCredits } from '../../shared/game-credits.ts';
+import {
+  buildWechatCreditsCarrier,
+  injectWechatCreditsRequire,
+  WECHAT_CREDITS_FILE,
+  WECHAT_CREDITS_SCRIPT_FILE,
+  type WechatCreditsCarrier,
+} from '../../shared/wechat-credits.ts';
 import type { GameBundleFiles, GameFileLocation } from './game-bundle-files.ts';
 
 const prefix = 'wechat-minigame/';
 const metadataReadLimitBytes = 256 * 1024;
+const creditsReadLimitBytes = 2 * 1024 * 1024;
 const reportExemptFiles = new Set([MINIGAME_BRIDGE_SCRIPT_FILE]);
 
 export type WechatMaterializeBridgeOptions = {
@@ -34,9 +43,14 @@ export type WechatMaterializeBridgeOptions = {
   defaultBannerUnitId?: string;
 };
 
-export async function inspectWechatProject(files: GameBundleFiles, game: GameFileLocation) {
+export async function inspectWechatProject(files: GameBundleFiles, game: GameFileLocation, options: { gameTitle?: string } = {}) {
   const revision = files.shelf && game.shelfProjectId
     ? (await files.shelf.getRevision({ projectId: game.shelfProjectId })).revision : undefined;
+  let creditsCarrier: WechatCreditsCarrier | null = null;
+  try {
+    const rawLedger = await files.read(game, GAME_ASSET_CREDITS_FILE, revision, creditsReadLimitBytes);
+    creditsCarrier = buildWechatCreditsCarrier(parseGameAssetCredits(JSON.parse(rawLedger.toString('utf8'))), { gameTitle: options.gameTitle });
+  } catch { /* Projects without an asset ledger ship no credit carrier. */ }
   const entries = (await files.list(game, revision, 'wechat-minigame')).filter(entry =>
     entry.path.startsWith(prefix) && !entry.path.split('/').includes('node_modules'));
   const relativeEntries = entries.map(entry => ({
@@ -61,7 +75,10 @@ export async function inspectWechatProject(files: GameBundleFiles, game: GameFil
   }
 
   const relativeFiles = relativeEntries.map(entry => ({ path: entry.relative, bytes: entry.bytes }));
-  const measured = measureWechatPackage({ files: relativeFiles, gameJson });
+  const measuredFiles = creditsCarrier
+    ? [...relativeFiles, ...creditsCarrier.files.map(file => ({ path: file.path, bytes: Buffer.byteLength(file.content, 'utf8') }))]
+    : relativeFiles;
+  const measured = measureWechatPackage({ files: measuredFiles, gameJson });
 
   const report = relativeEntries.find(entry => entry.relative === 'port-report.json');
   let passed = false;
@@ -89,7 +106,8 @@ export async function inspectWechatProject(files: GameBundleFiles, game: GameFil
     sizeWarning: portReady ? measured.sizeWarning : null,
   };
 
-  const uploadEntries = relativeEntries.filter(entry => !isWechatIgnoredUploadFile(entry.relative));
+  const uploadEntries = relativeEntries.filter(entry => !isWechatIgnoredUploadFile(entry.relative)
+    && !(creditsCarrier && (entry.relative === WECHAT_CREDITS_FILE || entry.relative === WECHAT_CREDITS_SCRIPT_FILE)));
 
   return { revision, status, async materialize(dir: string, bridgeOptions?: WechatMaterializeBridgeOptions) {
     if (!hasGameJs || !hasGameJson) throw new PublishError(400, 'PROJECT_MISSING', 'WeChat project requires game.js and game.json.');
@@ -122,8 +140,23 @@ export async function inspectWechatProject(files: GameBundleFiles, game: GameFil
       await mkdir(path.dirname(target), { recursive: true });
       await writeFile(target, data, { flag: 'wx' });
     }
+    if (creditsCarrier) {
+      for (const file of creditsCarrier.files) {
+        const bytes = Buffer.from(file.content, 'utf8');
+        remaining -= bytes.length;
+        if (remaining < 0) throw new PublishError(413, 'PROJECT_TOO_LARGE', 'The WeChat package exceeds 30 MiB.');
+        await writeFile(path.join(dir, file.path), bytes, { flag: 'wx' });
+      }
+      const gamePath = path.join(dir, 'game.js');
+      const originalGameJs = await readFile(gamePath, 'utf8');
+      const creditedGameJs = injectWechatCreditsRequire(originalGameJs);
+      const delta = Buffer.byteLength(creditedGameJs, 'utf8') - Buffer.byteLength(originalGameJs, 'utf8');
+      remaining -= delta;
+      if (remaining < 0) throw new PublishError(413, 'PROJECT_TOO_LARGE', 'The WeChat package exceeds 30 MiB.');
+      if (delta !== 0) await writeFile(gamePath, creditedGameJs, 'utf8');
+    }
     let gameJs = '';
-    try { gameJs = await readFile(path.join(dir, 'game.js'), 'utf8'); } catch { return; }
+    try { gameJs = await readFile(path.join(dir, 'game.js'), 'utf8'); } catch { gameJs = ''; }
     if (!hasMiniGameBridgeRequire(gameJs)) return;
     const script = buildMiniGameBridgeScript({
       platform: 'wechat',
