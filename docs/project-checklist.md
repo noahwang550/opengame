@@ -4,7 +4,8 @@
 > 改动约定：任何更新完成验证后自动 `git commit` 并 `git push origin main`（origin = `noahwang550/opengame`，owner 2026-12-20 指示）。
 > 仓库：`C:/Users/noah/Documents/ChatGPT/ai-game/opengame`（Orca 工作区 main）
 > 本地服务：http://localhost:4173/game （数据目录 `C:\Users\noah\.opengame\workspace`）
-> 最后更新：2026-12-20
+> 未完成事项已拆成小任务：详见 **`docs/task-breakdown.md`**（A01–A24、B01–B31、C01–C08、D01–D04），每个任务可独立派给一个 worker 开发 + 测试 + 验证。
+> 最后更新：2026-12-22
 
 ---
 
@@ -38,51 +39,101 @@
 
 ---
 
-## 二、待完成
+## 二、待完成（小任务拆分；每项的「做什么 / 不做什么 / 验收 / 依赖」见 `docs/task-breakdown.md`）
 
-### P1 · 免费外部素材优先（后续）
-- [ ] 其它发布渠道的署名载体：TapTap、Playgama、微信小游戏、OpenPaaS、抖音小游戏、小红书、playable 内联署名
-- [ ] `user-provided` 与 AI 生成来源自动写入项目账本 / Credits（账本 schema 与 Credits 视图已支持，生成与手动上传流程尚未自动写入）
-- [ ] 云端 HTTP 的 open/acquire 桥接路由支持（目前仅搜索支持 provider；云端 MCP acquire 已实现）
-- [ ] 云端 acquire 连接真实 Shelf 服务验证（目前用 mock Shelf 端口验证）
-- [ ] 外部音频来源适配器：Freesound（官方 API、服务端 key、只搜+预览+官方链接）等；目前音频只有站内精选 CC0 包 + 程序化 WebAudio，无外部实时搜索
-- [ ] 其它新来源适配器调研（Poly Pizza、Quaternius、Kenney 音频、OpenGameArt 音频等，先核实官方 API 与条款，不抓页面）
-- [ ] 资源库数据补齐：聚合器已支持但资源库缺条目的来源（3D Assets / Grab3D / BlenderKit / Gazebo Fuel / Wikimedia Commons）
-- [ ] Agent 缩略图 / 音频预览能力（目前 Agent 看不到候选图、听不到音频，候选短名单只能基于元数据 + 导入后 playtest 验货）
-- [ ] 「获取游戏资源」入口可发现性小修（游戏工作室首页目前没有入口，只能从会话产物浏览器「+」新标签的「游戏素材库」/消息中的「游戏素材库」链接进入；是否改名 / 加深链待定）
+### A 组 · 免费外部素材优先（P1 后续，A01–A24）
+- [ ] A01 TapTap H5 导出席名载体
+- [ ] A02 Playgama 导出席名载体
+- [ ] A03 微信小游戏导出席名载体
+- [ ] A04 OpenPaaS 导出席名载体
+- [ ] A05 抖音小游戏导出席名载体
+- [ ] A06 小红书小工具导出席名载体
+- [ ] A07 playable 单 HTML 内联署名（并解除 attribution-required 阻断）
+- [ ] A08 user-provided / 手工上传素材自动入账
+- [ ] A09 AI 生成素材自动入账（origin + 模型/工具）
+- [ ] A10 云端 HTTP open/acquire 桥接路由
+- [ ] A11 云端 acquire 真实 Shelf 联调验证（需真实环境）
+- [ ] A12 Freesound 调研 spike
+- [ ] A13 Freesound 搜索+预览适配器实现（依赖 A12）
+- [ ] A14 Poly Pizza 调研 spike
+- [ ] A15 Quaternius 调研 spike
+- [ ] A16 音频来源（Kenney / OpenGameArt）可行性调研 spike
+- [ ] A17 资源库数据补齐：3D 聚合来源（3D Assets / Grab3D / BlenderKit）
+- [ ] A18 资源库数据补齐：Gazebo Fuel / Wikimedia Commons
+- [ ] A19 Agent 预览能力设计 + 安全方案（spike，需确认）
+- [ ] A20 白名单缩略图预览实现（依赖 A19）
+- [ ] A21 音频试听预览实现（依赖 A19）
+- [ ] A22 「获取游戏资源」入口可发现性核查 + 方案
+- [ ] A23 入口改动实现（依赖 A22 确认）
+- [ ] A24 真实简报端到端冒烟（免费素材优先流程）
 
-### 免费游戏资源库 · 阶段四（已约定另行确认，未开始）
-- [ ] 素材槽位 / 需求板
-- [ ] 2D 街机起步套件
-- [ ] 关键反馈配方（受击 / 跳跃 / 拾取）
-- [ ] 真实语境预览（真实缩放、帧率、循环、混音试听、特效叠加）
-- [ ] 素材收件箱
-- [ ] 派生版本与来源血缘
-- [ ] 项目内一键替换与回退
-- [ ] 完整版发布署名清单（本次只做了最小 credits.json + credits.html）
-- [ ] 玩家可读性对照验证
+### B 组 · 免费游戏资源库 阶段四（B01–B31）
+- [ ] B01 素材槽位数据模型与校验
+- [ ] B02 槽位服务端读写接口/工具
+- [ ] B03 素材需求板 UI
+- [ ] B04 制作流程接入需求板
+- [ ] B05 2D 街机起步套件定义
+- [ ] B06 套件安装 / 灰盒初始化服务
+- [ ] B07 套件可玩样例与验证
+- [ ] B08 反馈配方模型与注册表
+- [ ] B09 受击反馈配方（hit）
+- [ ] B10 跳跃反馈配方（jump）
+- [ ] B11 拾取反馈配方（pickup）
+- [ ] B12 配方文档与说明
+- [ ] B13 预览元数据服务
+- [ ] B14 2D 预览 UI
+- [ ] B15 3D 预览 UI
+- [ ] B16 音频试听预览 UI
+- [ ] B17 特效叠加 / 顿帧预览 UI
+- [ ] B18 收件箱数据模型 + 服务端接口
+- [ ] B19 收件箱 UI
+- [ ] B20 候选→收件箱→采用联动
+- [ ] B21 派生记录数据模型
+- [ ] B22 派生变换服务（缩放 / 裁帧 / 调色 / 压缩 / 降采样）
+- [ ] B23 派生谱系与恢复原版 UI
+- [ ] B24 槽位替换流程
+- [ ] B25 一键回退
+- [ ] B26 替换 / 回退端到端验证
+- [ ] B27 发布署名清单生成器
+- [ ] B28 发布前合规检查与对账
+- [ ] B29 导出集成完整署名清单
+- [ ] B30 可读性自动检查脚本 / 工具
+- [ ] B31 目标玩家对照测试模板与流程
 
-### 其它待办 / 待 owner 决定
+### C 组 · 已知 bug / 既有问题（C01–C08）
+- [ ] C01 `tests/model-catalog.test.ts` 3 个 Windows EPERM 失败修复
+- [ ] C02 `tests/workflow-layering.test.ts` 过期断言修复
+- [ ] C03 后端 TS 58 个错误：分诊
+- [ ] C04 修复可修的后端 TS 错误
+- [ ] C05 cloud TS 37 个错误：分诊 + 修复可修项
+- [ ] C06 lint 4 个既有错误修复
+- [ ] C07 cloud 测试套件环境相关失败：分诊
+- [ ] C08 Git LFS 状态误报修复
+
+### D 组 · 其它待办 / 待 owner 决定（D01–D04）
 - [x] 本轮改动已提交并推送到 origin/main（`noahwang550/opengame`）；owner 2026-12-20 指示：以后每次更新完成验证后自动提交并推送
-- [ ] 在本地实际开发一款游戏（最初 Codex 会话的目标，尚未开始）
-- [ ] 决定游戏素材方式：登录 OpenDesign / 配模型生成 vs 内置 CC0 / 程序化 vs 走新的免费外部素材优先流程
+- [ ] D01 owner 决策：游戏素材方式（OpenDesign/模型生成 vs 内置 CC0/程序化 vs 免费外部素材优先）
+- [ ] D02 owner 决策：首个实际开发的游戏项目（类型/题材/美术方向/范围）
+- [ ] D03 制作首个最小可玩版本（垂直切片，等 D01/D02）
+- [ ] D04 首个游戏验证与发布（等 D03）
 
 ---
 
-## 三、已知 bug / 问题（未修，均为既有问题）
+## 三、已知 bug / 问题（明细见 `docs/task-breakdown.md` C 组）
 
-- [ ] `tests/model-catalog.test.ts` 3 个失败：Windows 下 `downloadModel` 重命名 EPERM（干净 HEAD 上同样失败）
-- [ ] `tests/workflow-layering.test.ts` 1 个失败：`/mraidReady && mraidViewable/` 断言对已重构的 PlayableShell 文档失配（既有问题）
-- [ ] 后端类型检查 `npx tsc --noEmit -p tsconfig.backend.json`：58 个既有错误
-- [ ] `npm run typecheck:cloud`：37 个既有错误
-- [ ] `npm run lint`：4 个既有错误
-- [ ] cloud 测试套件约 39 个环境相关失败（缺私有 SDK / Windows 超时等，与 HEAD 基线一致）
-- [ ] git status 中 `templates/games/**` 的 jpg / webp 显示被修改，实为 Git LFS 状态误报（哈希与 HEAD 一致；原有 4 个 `bg.jpg` 未动）
+- [ ] C01 `tests/model-catalog.test.ts` 3 个失败：Windows 下 `downloadModel` 重命名 EPERM（既有）
+- [ ] C02 `tests/workflow-layering.test.ts` 1 个失败：`/mraidReady && mraidViewable/` 断言对已重构的 PlayableShell 文档失配（既有）
+- [ ] C03/C04 后端类型检查 `npx tsc --noEmit -p tsconfig.backend.json`：58 个既有错误
+- [ ] C05 `npm run typecheck:cloud`：37 个既有错误
+- [ ] C06 `npm run lint`：4 个既有错误
+- [ ] C07 cloud 测试套件约 39 个环境相关失败（缺私有 SDK / Windows 超时等，与 HEAD 基线一致）
+- [ ] C08 git status 中 `templates/games/**` 的 jpg / webp 显示被修改（Git LFS 状态误报，哈希与 HEAD 一致）
 
 ---
 
 ## 四、更新记录
 
+- 2026-12-22：把全部未完成事项拆成 67 个独立小任务（A01–A24 / B01–B31 / C01–C08 / D01–D04），含依赖、规模与验收标准，详见 `docs/task-breakdown.md`。
 - 2026-12-20：owner 指示完成验证后自动提交并推送；本轮改动（资源库阶段一至三 + 免费外部素材优先 MVP + 项目清单）已提交并推送到 origin/main（`noahwang550/opengame`）。
 - 2026-12-20：创建本清单；「免费外部素材优先」修订版 MVP 完成并验证通过（item 10）。
 - 2026-12-19：免费游戏资源库阶段一至三完成并验证通过（item 9）；环境搭建、方案与三位专家对抗性评审完成（更早，2026-12-18）。
