@@ -1,5 +1,5 @@
 import { gamePublishPath, selectedGameRevision } from '../../../../shared/taptap-publish';
-import { gameAssetInstructions, gameGenreLabels, gameGenres, gameSettings, gameStyles, stripGameBriefPromptSuffixes } from '../../../../shared/game-contract';
+import { gameAssetInstructions, gameAssetSourcingGateInstruction, gameGenreLabels, gameGenres, gameSettings, gameStyles, stripGameBriefPromptSuffixes } from '../../../../shared/game-contract';
 import type { CapabilityResourceRef } from '../../../../shared/capability-hub';
 import type { GameCard, GameEditableKind, GameGenre, GameSetting, GameStyle } from '../../../../shared/game-contract';
 import {
@@ -192,11 +192,12 @@ export function buildGameHiddenInstructions(
   const assetNote = instruction.includes('opendesign_discover') || instruction.includes('openmotion_media_use')
     ? ''
     : ' Follow opendesign://workflow/game/start for Game Studio multimodal asset discovery (opendesign_discover target="capabilities"|"providers", mandatory opendesign_present settingsHandoff on agent_media_signed_out / agent_media_upgrade_free / agent_media_upgrade_go unless pure-code or paidGenerationPolicy="forbid") and opendesign_job_read(action="wait_all") batch waiting.';
+  const sourcingNote = instruction.includes('first-asset-action gate') ? '' : ` ${gameAssetSourcingGateInstruction}`;
   const consentNote = ' (except a single sign-in/subscription setup handoff when planned multimodal providers are unavailable; Studio manages multimodal generation consent automatically via workspace settings or its built-in approval card, so skip redundant text spend-consent prompts when the asset plan is clear)';
   return [
     instruction,
     extraNotes,
-    `Game Studio context: ${contextParts.join(', ')} (neutral UI metadata, non-binding). Prioritize the user's explicit request over any default UI metadata—if the user is only asking a question, evaluating feasibility, inspecting local code, or asking to align before starting, answer or inspect first without building; otherwise proceed directly to building and testing without unnecessary questions${consentNote}.${assetNote} Always finish built/edited games by calling opendesign_present(target="artifact", studio="game", projectId="${game.id}") so the playable result opens in the Browser Artifact Viewer.`,
+    `Game Studio context: ${contextParts.join(', ')} (neutral UI metadata, non-binding). Prioritize the user's explicit request over any default UI metadata—if the user is only asking a question, evaluating feasibility, inspecting local code, or asking to align before starting, answer or inspect first without building; otherwise proceed directly to building and testing without unnecessary questions${consentNote}.${sourcingNote}${assetNote} Always finish built/edited games by calling opendesign_present(target="artifact", studio="game", projectId="${game.id}") so the playable result opens in the Browser Artifact Viewer.`,
   ].filter(Boolean).join('\n\n');
 }
 

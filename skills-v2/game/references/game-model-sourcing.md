@@ -14,6 +14,8 @@ Asset decision order (one rule shared by every entry point):
 4. **Audio stays generation (when allowed), curated CC0 packs, or procedural WebAudio:** there is no live external audio search.
 5. **Never create a game project during pure lookup:** If the user only asks to search, list, or preview candidate assets, stay strictly in read-only catalog search & preview without creating or editing any game project.
 
+**Before writing art code:** For a new game without an explicit user pure-code/procedural/own-assets request, the first asset action is a free visual catalog search (not canvas/SVG/WebAudio code). Record the 6-line art contract, P0/P1 slots, search queries, candidates, and adopt/skip decision in `asset-sourcing.json` at the project root before authoring art/sprite/audio code (explicit user skip: `{"version":1,"skip":{"requestedByUser":true,"reason":"..."}}`). Game validation warns when procedural art lacks a valid record.
+
 ## 2. Art contract, slots, and bounded search
 
 1. Write a 6-line art contract before searching: projection/camera; grid or scale (16/32 px tile, integer scaling; 3D units & character height); palette & value hierarchy including reserved danger/pickup signal colors; outline/medium/lighting; animation frame rate & frame count; audio timbre & loudness. Pick defaults yourself — no style questionnaire.

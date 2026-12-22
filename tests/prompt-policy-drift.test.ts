@@ -107,3 +107,37 @@ test('free-first workflow rules are present: art contract, scorecard, confirmati
   assert.match(gameAssetInstructions, /profile|provider discovery|capability discovery/i, 'contract must gate generation discovery behind actually needing generation');
   assert.match(await read('gateway/super-agent.ts'), /non-blocking/i, 'Super Agent must keep the upgrade prompt non-blocking when free assets suffice');
 });
+
+test('new-game first-asset-action gate and asset-sourcing.json audit record stay aligned across entry points', async () => {
+  const { gameAssetInstructions, gameAssetSourcingGateInstruction } = await import('../shared/game-contract.ts');
+  assert.match(gameAssetSourcingGateInstruction, /first-asset-action gate/i);
+  assert.match(gameAssetSourcingGateInstruction, /opendesign_catalog\(kind="models_2d"\|"models_3d"\|"textures", action="search"/);
+  assert.match(gameAssetSourcingGateInstruction, /asset-sourcing\.json/);
+  assert.match(gameAssetSourcingGateInstruction, /requestedByUser/);
+  assert.match(gameAssetSourcingGateInstruction, /Procedural\/Canvas\/WebAudio art is allowed only after the search/i);
+  assert.ok(gameAssetInstructions.startsWith(gameAssetSourcingGateInstruction), 'gameAssetInstructions must lead with the first-asset-action gate');
+
+  const gateEntryPoints = [
+    ['shared/game-contract.ts', await read('shared/game-contract.ts')],
+    ['game/start', await read('skills/opendesign/references/game/start.md')],
+    ['openmotion-game/SKILL.md', await read('skills/openmotion-game/SKILL.md')],
+    ['openmotion-game game-model-sourcing.md', await read('skills/openmotion-game/references/game-model-sourcing.md')],
+    ['skills-v2/game/SKILL.md', await read('skills-v2/game/SKILL.md')],
+    ['skills-v2 game-model-sourcing.md', await read('skills-v2/game/references/game-model-sourcing.md')],
+    ['studio/src/motion/mcpCapabilities.ts', await read('studio/src/motion/mcpCapabilities.ts')],
+    ['shared/opendesign-kernel-tools.ts', await read('shared/opendesign-kernel-tools.ts')],
+  ] as const;
+  for (const [name, content] of gateEntryPoints) {
+    assert.match(content, /first[- ]asset[- ]action/i, `${name} must state the first asset action gate`);
+    assert.match(content, /asset-sourcing\.json/, `${name} must name the asset-sourcing.json audit record`);
+  }
+  const superAgent = await read('gateway/super-agent.ts');
+  assert.ok((superAgent.match(/\$\{gameAssetSourcingPromptGateInstruction\}/g) || []).length >= 2, 'both Super Agent system prompts must include the gate');
+  assert.match(superAgent, /gameAssetSourcingPromptGateInstruction/, 'Super Agent prompts must import and interpolate the shared prompt gate');
+  assert.match((await import('../shared/game-contract.ts')).gameAssetSourcingPromptGateInstruction, /first asset action.*opendesign_catalog\(kind="models_2d"\|"models_3d"\|"textures", action="search"\).*asset-sourcing\.json/);
+  const gameSuperAgent = await read('studio/src/motion/game/gameSuperAgent.ts');
+  assert.match(gameSuperAgent, /gameAssetSourcingGateInstruction/, 'Game hidden instructions must include the sourcing gate note');
+  assert.match(gameSuperAgent, /first-asset-action gate/, 'Game hidden instructions must detect whether the instruction already carries the gate');
+  assert.match(await read('game-projects.ts'), /has no recorded free-first sourcing basis/, 'validate must warn when procedural art lacks a sourcing record');
+  assert.match(await read('skills/opendesign/references/game/start.md'), /verifier="validate"\)` warns when procedural art lacks a valid/, 'game/start must document the validate warning');
+});

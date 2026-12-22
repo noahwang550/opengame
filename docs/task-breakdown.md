@@ -421,8 +421,9 @@
 ## 新增待办（A24 发现）
 
 ### A25 内置 Agent 真实会话跳过免费外部素材检索
-- 状态：[ ] 待做 ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
+- 状态：[x] 已完成（2026-12-23） ｜ 类型：修复 ｜ 规模：S ｜ 前置：无
 - 做什么：真实简报「像素风平台跳跃，要有主角、敌人和草地贴图」在本地 Studio 内置 agent（claude/local）会话中，agent 读完 `game/start` 后直接创建项目并用 `opendesign_file_write` 写程序化 Canvas 美术（art.js/levels.js/audio.js），全程未调用 `opendesign_catalog(kind="models_2d"|"models_3d"|"textures", action="search")`，也未生成 `asset-credits.json`。强化 Game Studio 会话的系统提示/工具顺序约束（用户未明确要求纯代码/程序化/自有素材时，首个素材动作必须是免费外部 catalog 搜索，并记录 art contract 与搜索依据），或增加服务端/会话可审计检查与提示词漂移测试。
+- 结果：根因是直连 Studio 会话路径只带精简 Super Agent 系统提示，未明确“首个素材动作”硬顺序，`gameAssetInstructions` 也以决策链而非强制门开头。已新增 `gameAssetSourcingGateInstruction`/`gameAssetSourcingPromptGateInstruction`（`shared/game-contract.ts`），接入 `gateway/super-agent.ts` 两个系统提示与 `studio/src/motion/game/gameSuperAgent.ts` 隐藏指令，并同步 `game/start.md`、`skills-v2/game/SKILL.md`、`skills/openmotion-game/SKILL.md`、sourcing 参考、`mcpCapabilities.ts` 及 `opendesign_catalog`/`opendesign_file_write` 工具描述；新增 `shared/game-asset-sourcing.ts` 与 `asset-sourcing.json` 记录约定，`opendesign_verify(verifier="validate")` 在程序化美术缺记录/记录无效时给出非阻塞警告，保留用户明确要求纯代码/程序化的 `skip.requestedByUser` 跳过路径。新增 `tests/game-asset-sourcing-audit.test.ts` 并扩展 `tests/prompt-policy-drift.test.ts`；`npm run check`、studio typecheck 通过。真实 Studio 新会话复跑同一简报（chat `fff3b748-dfa8-4423-8b37-108e629b31da`，game `d76d04bc-892a-4220-91f2-87fd428bdf9c`）：第 2 个工具即 `opendesign_catalog(kind="models_2d", action="search")`，随后 `textures` 搜索，首次 `opendesign_file_write` 先写 `asset-sourcing.json`（含 6 行 art contract、搜索查询/候选/跳过依据），最终会话 `idle` 并交付《苔原小骑士 Mossbound Knight》；证据见 `C:/Users/noah/AppData/Local/Temp/opengame-a25-20261222/`。
 - 验收：真实简报的内置 Agent 会话首个素材动作是免费 catalog 搜索（或保留用户明确要求纯代码/程序化的跳过依据）；测试覆盖提示词与工具顺序。
 
 ### A26 Playtest 对无壳单机 Canvas 游戏误报不适用断言

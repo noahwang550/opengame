@@ -121,6 +121,7 @@ import {
   type PreservationWarning,
 } from './shared/change-preservation.ts';
 import { compareGameCatalogOrder, formatGameBriefPrompt, GAME_TRAILER_CLIPS, gameTrailerRecordingProgress, gameAssetInstructions, gameGenreLabels, gameGenres, gameSelfTestInstructions, gameStyles, gameSettings, hasOriginalRemakeIntent, isListedGameTemplate, isReadyBuiltInTemplate, normalizeGameplayScreenshots, stripGameBriefPromptSuffixes, type GameBrief, type GameCard, type GameCatalog, type GameCatalogIssue, type GameComplianceAuditSummary, type GameEditableKind, type GameCreated, type GameGenre, type GameHandoff, type GameRemixOptions, type GameRemixState, type GameSelfTestReport, type GameSelfTestVerification, type GameSetting, type GameStyle, type RoomServerMessage, type GameTrailer, type GameTrailerStatus } from './shared/game-contract.ts';
+import { ASSET_SOURCING_FILENAME, inspectGameAssetSourcingRecord, sourceHasProceduralArt } from './shared/game-asset-sourcing.ts';
 import { playableFilesDigest } from './gateway/cloud/pilot/delivery.ts';
 import { RuntimeEnv, runtimeEnv } from './shared/runtime-env.ts';
 import { dataDirKey } from './shared/cloud-data-dir.ts';
@@ -5787,6 +5788,7 @@ server.listen(port, '127.0.0.1', () => {
     }
     const moduleGraph = await inspectLocalModuleGraph(dir, entryScripts, inlineScripts, allowedHosts);
     diagnostics.push(...moduleGraph.diagnostics);
+    let proceduralArtDetected = sourceHasProceduralArt(indexHtmlSource) || [...moduleGraph.moduleSources.values()].some(sourceHasProceduralArt);
     for (const missingKey of moduleGraph.missingPaths) reportedMissingKitRefs.add(missingKey);
     // Full-directory external URL & ad-tracker audit across ALL bundled script/HTML files in the game workspace
     // (catches dynamically loaded scripts, secondary HTML pages, and stale bundle trackers like youlesp.com / youletd.com).
@@ -5808,6 +5810,7 @@ server.listen(port, '127.0.0.1', () => {
       } catch {
         continue;
       }
+      if (!proceduralArtDetected && sourceHasProceduralArt(source)) proceduralArtDetected = true;
       const findings = findDisallowedHostDiagnostics(file.path, source, allowedHosts, {
         stripComments: true,
         onlyNetworkSchemes: true,
@@ -5949,6 +5952,18 @@ server.listen(port, '127.0.0.1', () => {
       if (provenance.attributionRequired.length > 0) {
         warnings.push('Attribution is required for ' + provenance.attributionRequired.length + ' asset(s); zip and cloud_web exports include credits.json and credits.html, while single-HTML playable export is blocked until inline credits exist.');
       }
+    }
+    const sourcingFile = allFiles.find(file => file.path.toLowerCase() === ASSET_SOURCING_FILENAME);
+    if (sourcingFile) {
+      try {
+        const raw = (await this.read(id, sourcingFile.path)).content;
+        const inspection = inspectGameAssetSourcingRecord(raw);
+        if (!inspection.ok) warnings.push(`asset-sourcing.json needs attention: ${inspection.issues.join('; ')}`);
+      } catch (error) {
+        warnings.push(`Could not read asset-sourcing.json: ${(error as Error).message}`);
+      }
+    } else if (proceduralArtDetected && !presentPathsLower.has('asset-credits.json')) {
+      warnings.push('Procedural art/audio has no recorded free-first sourcing basis: before authoring, write asset-sourcing.json via opendesign_file_write with the 6-line art contract and at least one opendesign_catalog(kind="models_2d"|"models_3d"|"textures", action="search") query/candidate/decision, or record {"version":1,"skip":{"requestedByUser":true,"reason":"..."}} when the user explicitly requested pure code/procedural/own assets.');
     }
     const reportResult = {
       id,

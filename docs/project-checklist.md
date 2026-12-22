@@ -4,8 +4,8 @@
 > 改动约定：任何更新完成验证后自动 `git commit` 并 `git push origin main`（origin = `noahwang550/opengame`，owner 2026-12-20 指示）。
 > 仓库：`C:/Users/noah/Documents/ChatGPT/ai-game/opengame`（Orca 工作区 main）
 > 本地服务：http://localhost:4173/game （数据目录 `C:\Users\noah\.opengame\workspace`）
-> 未完成事项已拆成小任务：详见 **`docs/task-breakdown.md`**（A01–A24、B01–B31、C01–C08、D01–D04），每个任务可独立派给一个 worker 开发 + 测试 + 验证。
-> 最后更新：2026-12-22
+> 未完成事项已拆成小任务：详见 **`docs/task-breakdown.md`**（A01–A27、B01–B31、C01–C08、D01–D04），每个任务可独立派给一个 worker 开发 + 测试 + 验证。
+> 最后更新：2026-12-23
 
 ---
 
@@ -68,7 +68,7 @@
 - [x] A24 真实简报端到端冒烟（免费素材优先流程）
 
 ### A24 发现的新增待办（A25–A27）
-- [ ] A25 内置 Agent 真实会话跳过免费外部素材检索（直接程序化绘制美术）
+- [x] A25 内置 Agent 真实会话跳过免费外部素材检索（直接程序化绘制美术）——已加首个素材动作门、`asset-sourcing.json` 审计记录与 validate 警告；真实新会话首动作已变为免费 catalog 搜索（2026-12-22）
 - [ ] A26 Playtest 对无壳单机 Canvas 游戏误报不适用断言（playerCount/phase/scriptedMovement）
 - [ ] A27 内置 Agent 无法直接读取工作区游戏文件与 playtest 截图（权限被拦）
 
@@ -138,6 +138,7 @@
 
 ## 四、更新记录
 
+- 2026-12-23：完成 A25 内置 Agent 真实会话跳过免费外部素材检索：新增 Game Studio 首个素材动作门（系统提示/Game 隐藏指令/game/start/SKILL/sourcing 参考/工具描述）+ `asset-sourcing.json` 审计记录 + validate 非阻塞警告 + 提示词漂移/审计单测；本地 Studio 新会话同简报复跑确认第 2 个工具为 `opendesign_catalog(models_2d, search)`、首次 file_write 先写 `asset-sourcing.json`，交付《苔原小骑士 Mossbound Knight》；证据存于工作目录外 `opengame-a25-20261222/`。
 - 2026-12-22：完成 A24 真实简报端到端冒烟（免费素材优先流程）：Scripted HTTP/MCP 链路验证搜索先行、Kenney CC0 自动采用、确认前拒绝导入、账本 SHA-256 一致、导出 credits.json/credits.html、playtest 无阻塞错误；真实 Studio 内置 agent 会话跑通但跳过免费素材检索。新增待办 A25–A27（见 `docs/task-breakdown.md`「新增待办（A24 发现）」），证据存于工作目录外临时目录。
 - 2026-12-22：把全部未完成事项拆成 67 个独立小任务（A01–A24 / B01–B31 / C01–C08 / D01–D04），含依赖、规模与验收标准，详见 `docs/task-breakdown.md`。
 - 2026-12-20：owner 指示完成验证后自动提交并推送；本轮改动（资源库阶段一至三 + 免费外部素材优先 MVP + 项目清单）已提交并推送到 origin/main（`noahwang550/opengame`）。
